@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>English MF</title>
-<meta name="claude:search" content="A computer-based mock IELTS Academic test site named English MF: a student enters their name and takes Listening, Reading and Writing with timers, question navigation and autosave. A teacher page lists every student's answers, auto-scores Listening and Reading into IELTS bands, and lets the teacher grade Writing and release results. Clean minimalist white interface, works on phone and computer; a prototype with a short demo test.">
+<meta name="claude:search" content="A computer-based mock IELTS Academic test site named English MF: students enter their name, choose an open test and take Listening, Reading and Writing with timers, navigation and autosave. The teacher's room has a test editor (gap fill, lists, multiple choice, True/False/Not Given, matching, pictures, MP3 recordings), a students list with automatic Listening and Reading bands, Writing grading and result release. Minimal white interface for phone and computer; a prototype with a short demo test.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -146,6 +146,36 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--soft)}
 .grade{display:flex;gap:14px;flex-wrap:wrap;align-items:end}
 .grade label{display:grid;gap:4px;font-size:14px;font-weight:600}
 .note{color:var(--mut);font-size:14px}
+.btnlike{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:10px;font-weight:600;background:var(--soft);color:inherit;text-decoration:none;cursor:pointer;border:0}
+.btnlike.pri{background:var(--blue);color:#fff}.btnlike.ghost,button.ghost.btnlike{background:transparent;border:1px solid var(--line)}
+.mini,button.mini{min-height:34px;padding:4px 12px;font-size:14px}
+.tabsnav{display:flex;gap:6px}.tabsnav a{padding:6px 14px;border-radius:9px;text-decoration:none;color:inherit;font-weight:600}.tabsnav a.on{background:var(--ink);color:var(--bg)}
+.wordbox.list{grid-template-columns:minmax(0,1fr)}
+.fig img{max-width:100%;display:block}
+.ed{max-width:980px;margin:0 auto;padding:0 16px 80px}
+.edtop{position:sticky;top:0;background:var(--bg);z-index:3;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:12px}
+.edtop input{flex:1 1 220px;font-weight:700;font-size:18px}
+.ecard{border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 14px;background:var(--bg)}
+.ecard.g{background:var(--soft)}
+.ecard .ecard{padding:10px 12px;margin-bottom:10px}
+.ehead{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.ehead .sp{flex:1}
+.ed textarea{width:100%;resize:vertical;line-height:1.5}
+.ed .field input[type=text],.ed .field select,.ed .field textarea{width:100%}
+.ed input[type=number]{width:7em;font-size:16px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg)}
+.help{font-size:13px;color:var(--mut);margin:4px 0 0}
+.qrow{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;align-items:center;margin-bottom:8px}
+.qrow .num{margin:0}
+.secnav{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}
+.secnav button.on{background:var(--ink);color:var(--bg)}
+.probs{border-left:4px solid var(--amber);padding:8px 12px;background:var(--soft);border-radius:6px;font-size:14px;margin-bottom:14px}
+.probs ul{margin:6px 0 0;padding-left:18px}
+.track{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin-bottom:8px}
+.track audio{width:100%}
+.checks{display:flex;gap:12px;flex-wrap:wrap}
+.checks label{display:flex;gap:6px;align-items:center;font-weight:600}
+.thumb{max-width:260px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px;margin:6px 0}
+.thumb img,.thumb svg{max-width:100%;display:block}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -243,8 +273,11 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--soft)}
 
 <script>
 {
-const T = JSON.parse(document.getElementById("test").textContent);
+const DEMO = JSON.parse(document.getElementById("test").textContent);
+let T = DEMO;
 const TEACHER_PASSWORD = "teacher"; // demo only: the real site checks the password on the server
+const QTYPES = ["mcq","tfng","ynng","match"];
+const SECS = ["listening","reading"];
 const app = document.getElementById("app");
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -279,26 +312,30 @@ const FIG = {
 function indexSection(sec){
   const items = [];
   sec.parts.forEach((p,pi) => p.groups.forEach(g => {
-    const ns = g.type==="multi" ? g.ns : (g.type==="mcq"||g.type==="tfng") ? g.questions.map(q=>q.n) : Object.keys(g.answers).map(Number);
+    const ns = g.type==="multi" ? (g.ns||[]) : QTYPES.includes(g.type) ? (g.questions||[]).map(q=>q.n) : Object.keys(g.answers||{}).map(Number);
     ns.forEach(n => items.push({n, part:pi, g}));
   }));
   return items.sort((a,b)=>a.n-b.n);
 }
-const IDX = {listening: indexSection(T.listening), reading: indexSection(T.reading)};
+let IDX = {listening:[], reading:[]};
+const DEFAULT_BANDS = {
+  listening: [[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]],
+  reading: [[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]]
+};
 const optName = (g, letter) => letter ? `${letter} (${g.options[letter.charCodeAt(0)-65] ?? ""})` : "";
 
-function scoreSection(name, ans){
+function scoreSection(name, ans, t = T){
   ans = ans || {};
   const res = {};
-  T[name].parts.forEach(p => p.groups.forEach(g => {
-    if (g.type==="gap") for (const [n,acc] of Object.entries(g.answers)) res[n] = {given:ans[n]||"", key:acc[0], ok:acc.some(a=>norm(a)===norm(ans[n]))};
-    if (g.type==="dropdown") for (const [n,k] of Object.entries(g.answers)) res[n] = {given:optName(g,ans[n]), key:optName(g,k), ok:ans[n]===k};
-    if (g.type==="mcq"||g.type==="tfng") g.questions.forEach(q => { res[q.n] = {given:ans[q.n]||"", key:q.answer, ok:ans[q.n]===q.answer}; });
-    if (g.type==="multi") { const ch = (ans[g.ns[0]]||"").split("").filter(Boolean), right = ch.filter(c=>g.answers.includes(c)).length;
+  t[name].parts.forEach(p => p.groups.forEach(g => {
+    if (g.type==="gap") for (const [n,acc] of Object.entries(g.answers||{})) res[n] = {given:ans[n]||"", key:acc[0], ok:acc.some(a=>norm(a)===norm(ans[n]))};
+    if (g.type==="dropdown") for (const [n,k] of Object.entries(g.answers||{})) res[n] = {given:optName(g,ans[n]), key:optName(g,k), ok:ans[n]===k};
+    if (QTYPES.includes(g.type)) (g.questions||[]).forEach(q => { const m = g.type==="match"; res[q.n] = {given:m?optName(g,ans[q.n]):(ans[q.n]||""), key:m?optName(g,q.answer):q.answer, ok:!!ans[q.n] && ans[q.n]===q.answer}; });
+    if (g.type==="multi" && g.ns?.length) { const ch = (ans[g.ns[0]]||"").split("").filter(Boolean), right = ch.filter(c=>g.answers.includes(c)).length;
       g.ns.forEach((n,i) => { res[n] = {given:i===0?ch.join(", "):"(see "+g.ns[0]+")", key:i===0?g.answers.join(", "):"", ok:i<right}; }); }
   }));
   const raw = Object.values(res).filter(r=>r.ok).length, total = Object.keys(res).length;
-  const scaled = Math.round(raw/total*40), band = T.bands[name].find(([min]) => scaled >= min)[1];
+  const tbl = t.bands?.[name] || DEFAULT_BANDS[name], scaled = total ? Math.round(raw/total*40) : 0, band = total ? tbl.find(([min]) => scaled >= min)[1] : 0;
   return {res, raw, total, band};
 }
 function roundBand(x){ const f = x - Math.floor(x); return Math.floor(x) + (f < .25 ? 0 : f < .75 ? .5 : 1); }
@@ -313,7 +350,8 @@ const Store = {
   list(){ return Object.values(this._db()).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)); },
   get(id){ return this._db()[id]; },
   put(rec){ const db = this._db(); db[rec.id] = rec; this._save(db); },
-  findByName(first,last){ const k = norm(first+" "+last); return this.list().filter(r => norm(r.first+" "+r.last)===k); },
+  findByName(first,last){ const k = norm(first+" "+last); return this.list().filter(r => !r.preview && norm(r.first+" "+r.last)===k); },
+  del(id){ const db = this._db(); delete db[id]; this._save(db); },
   reset(){ memDB = null; try { localStorage.removeItem("emf_db"); localStorage.removeItem("emf_cur"); } catch {} }
 };
 let memCur = null;
@@ -322,7 +360,7 @@ const Cur = { get(){ try { return localStorage.getItem("emf_cur") ?? memCur; } c
 
 function seed(){
   const t = Date.now() - 3*864e5;
-  return {sample: {id:"sample", sample:true, first:"Sample", last:"Student", testId:T.id, startedAt:t, status:"submitted",
+  return {sample: {id:"sample", sample:true, first:"Sample", last:"Student", testId:DEMO.id, startedAt:t, status:"submitted",
     section:"done", started:{}, ends:{}, flags:{}, leaves:[{t:t+25*6e4, s:"reading"}], submittedAt:t+150*6e4,
     ans:{listening:{1:"guitar",2:"Tuesday",3:"7",4:"85",5:"harlow",6:"B",7:"C",8:"B",9:"BC"},
          reading:{1:"TRUE",2:"FALSE",3:"TRUE",4:"TRUE",5:"FALSE",6:"crop",7:"compete",8:"team building",9:"A",10:"D",11:"F",12:"float",13:"scale",14:"B",15:"B"},
@@ -334,21 +372,49 @@ function seed(){
 let S = null, tick = null, curQ = null, showPane = "p", wTask = 0, audioDur = 0;
 function save(){ if (S) Store.put(S); }
 const audio = document.getElementById("audio");
-audio.src = T.listening.audio;
 function secDuration(name){ return name==="listening" ? Math.ceil(audioDur) + T.listening.reviewSeconds : T[name].seconds; }
-audio.addEventListener("loadedmetadata", () => {
-  audioDur = audio.duration || 0;
-  if (S && S.section==="listening" && S.started?.listening && !S.ends.listening) { S.ends.listening = S.started.listening + secDuration("listening")*1000; save(); }
+/* The Listening recording can be one file or several files (one per part), played one after another. */
+let tracks = [], cum = [0], trackI = 0, trackLoad = 0;
+function loadTracks(){
+  const load = ++trackLoad;
+  tracks = [].concat(T.listening.audio || []).filter(Boolean).map(mediaSrc); audioDur = 0; cum = [0];
+  const ds = tracks.map(() => null);
+  tracks.forEach((src, i) => { const a = new Audio(); a.preload = "metadata";
+    a.onloadedmetadata = () => { if (load !== trackLoad) return; ds[i] = a.duration || 0;
+      if (ds.every(d => d != null)) { cum = [0]; ds.forEach(d => cum.push(cum[cum.length-1] + d)); audioDur = cum[cum.length-1];
+        if (S && S.section==="listening" && S.started?.listening && !S.ends.listening) { S.ends.listening = S.started.listening + secDuration("listening")*1000; save(); } } };
+    a.src = src; });
+}
+function playFrom(sec){
+  if (!tracks.length) return;
+  let i = 0; while (i < tracks.length-1 && sec >= cum[i+1]) i++;
+  trackI = i; const off = Math.max(0, sec - cum[i]);
+  audio.src = tracks[i];
+  audio.onloadedmetadata = () => { audio.onloadedmetadata = null; if (off > 0.5) audio.currentTime = Math.min(off, audio.duration || off); };
+  audio.play().catch(()=>{});
+}
+audio.addEventListener("ended", () => {
+  if (trackI < tracks.length-1) { trackI++; audio.onloadedmetadata = null; audio.src = tracks[trackI]; audio.play().catch(()=>{}); }
+  else { const a = $("#astat"); if (a) a.textContent = "Recording finished · check your answers"; }
 });
+function runtime(t){
+  const r = structuredClone(t);
+  for (const s of SECS) { r[s].parts.forEach(p => p.groups = p.groups.filter(g => indexSection({parts:[{groups:[g]}]}).length)); r[s].parts = r[s].parts.filter(p => p.groups.length); }
+  return r;
+}
+function setTest(t){ T = runtime(t); IDX = {listening: indexSection(T.listening), reading: indexSection(T.reading)}; loadTracks(); }
+async function useTest(t){ await loadMedia(t); setTest(t); }
 
 /* ---------- routing ---------- */
-function route(){
+async function route(){
   clearInterval(tick); stopProtect(); closeModal();
   const h = location.hash.slice(1);
-  if (h === "teacher") return teacher();
+  if (h === "teacher") return teacherGate(teacher);
+  if (h === "tests") return teacherGate(testsPage);
+  if (h.startsWith("edit/")) return teacherGate(() => editor(decodeURIComponent(h.slice(5))));
   if (h === "result") return resultLookup();
-  const id = Cur.get(), rec = id && Store.get(id);
-  if (rec && rec.status === "in-progress") { S = rec; return resume(); }
+  const id = Cur.get(), rec = id && Store.get(id), t = rec && Tests.get(rec.testId);
+  if (rec && rec.status === "in-progress" && t) { await useTest(t); S = rec; return resume(); }
   home();
 }
 addEventListener("hashchange", route);
@@ -356,25 +422,25 @@ addEventListener("hashchange", route);
 /* ---------- home ---------- */
 function home(){
   S = null;
+  const open = Tests.list().filter(t => t.status === "open");
   app.innerHTML = `<div class="home"><div class="hero"><div class="box">
     <div class="logo">English <i>MF</i></div>
     <p class="sub">IELTS Academic mock test · Listening, Reading, Writing</p>
-    <form id="f" novalidate>
+    ${open.length ? `<form id="f" novalidate>
       <div class="field"><label for="fn">First name</label><input id="fn" type="text" autocomplete="given-name"></div>
       <div class="field"><label for="ln">Last name</label><input id="ln" type="text" autocomplete="family-name"></div>
+      ${open.length > 1 ? `<div class="field"><label for="tt">Test</label><select id="tt">${open.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")}</select></div>` : ""}
       <p class="err" id="err"></p>
       <button class="pri" style="width:100%">Start the test</button>
-    </form></div></div>
+    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}</div></div>
     <div><div class="homefoot"><a href="#result">My result</a><a href="#teacher">Teacher</a></div>
-    <p class="demo">Prototype with a short demo test. Answers are kept only in this browser.</p></div></div>`;
-  $("#f").addEventListener("submit", e => {
+    <p class="demo">Prototype. Tests and answers are kept only in this browser for now.</p></div></div>`;
+  $("#f")?.addEventListener("submit", e => {
     e.preventDefault();
-    const first = $("#fn").value.trim(), last = $("#ln").value.trim();
+    const first = $("#fn").value.trim(), last = $("#ln").value.trim(), t = open.length > 1 ? Tests.get($("#tt").value) : open[0];
     if (!first || !last) { $("#err").textContent = "Please enter your first name and last name."; return; }
-    if (Store.findByName(first,last).some(r => r.testId===T.id)) { $("#err").textContent = "This name has already taken this test. Only one attempt is allowed, so please contact your teacher."; return; }
-    S = {id:"s"+now().toString(36)+Math.random().toString(36).slice(2,6), first, last, testId:T.id, startedAt:now(), status:"in-progress",
-         section:"listening", started:{}, ends:{}, ans:{listening:{},reading:{},writing:{0:"",1:""}}, flags:{}, leaves:[], part:{}};
-    save(); Cur.set(S.id); intro();
+    if (Store.findByName(first,last).some(r => r.testId===t.id)) { $("#err").textContent = "This name has already taken this test. Only one attempt is allowed, so please contact your teacher."; return; }
+    startAttempt(t, first, last, false);
   });
 }
 
@@ -388,11 +454,11 @@ function intro(){
   const name = S.section, [title, list, btn] = INFO[name];
   app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}
     <div class="center"><div class="card"><p class="ptitle">Section ${ORDER.indexOf(name)+1} of 3</p><h1>${title}</h1>
-    <ul>${list.map(x=>`<li>${x}</li>`).join("")}<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li></ul>
+    <ul>${list.map(x=>`<li>${x.replace(/\b60 minutes/, `${Math.round(T[name].seconds/60)} minutes`).replace(/\b2 minutes/, `${Math.round(T.listening.reviewSeconds/60)} minutes`)}</li>`).join("")}<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li></ul>
     <div class="row"><button class="pri" id="go">${btn}</button></div></div></div></div>`;
   $("#go").addEventListener("click", () => {
     S.started[name] = now();
-    if (name==="listening") { audio.currentTime = 0; audio.play().catch(()=>{}); if (audioDur) S.ends.listening = S.started.listening + secDuration("listening")*1000; }
+    if (name==="listening") { playFrom(0); if (audioDur) S.ends.listening = S.started.listening + secDuration("listening")*1000; }
     else S.ends[name] = S.started[name] + secDuration(name)*1000;
     save(); section(false);
   });
@@ -407,7 +473,7 @@ function resume(){
 /* ---------- exam shell ---------- */
 const ORDER = ["listening","reading","writing"];
 function topBar(withTimer=true){
-  return `<div class="top"><span class="logo">English <i>MF</i></span><span class="who">${esc(S.first)} ${esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}</div>`;
+  return `<div class="top"><span class="logo">English <i>MF</i></span><span class="who">${S.preview ? "Preview" : esc(S.first)+" "+esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}</div>`;
 }
 function section(resumed){
   const name = S.section, title = INFO[name][0];
@@ -436,9 +502,8 @@ function section(resumed){
     if (audioDur && elapsed >= audioDur) $("#astat").textContent = "Recording finished · check your answers";
     else if (resumed && audio.paused) {
       $("#astat").innerHTML = `<button class="pri" id="ares" style="min-height:34px">Continue the recording</button>`;
-      $("#ares").addEventListener("click", () => { audio.currentTime = Math.max(0,(now()-S.started.listening)/1000); audio.play().catch(()=>{}); $("#astat").textContent = "Recording playing"; });
+      $("#ares").addEventListener("click", () => { playFrom(Math.max(0,(now()-S.started.listening)/1000)); $("#astat").textContent = "Recording playing"; });
     }
-    audio.onended = () => { const a = $("#astat"); if (a) a.textContent = "Recording finished · check your answers"; };
   }
   clearInterval(tick); tick = setInterval(updateTimer, 500); updateTimer();
 }
@@ -458,7 +523,7 @@ function renderPart(pi){
   (S.part ||= {})[name] = pi; save();
   $("#partname").textContent = p.title;
   const A = S.ans[name];
-  const q = p.groups.map(g => `<div class="grp"><h3>${esc(g.title)}</h3><div class="inst">${esc(g.instructions)}</div>${groupHtml(g, A)}</div>`).join("");
+  const q = p.groups.map(g => `<div class="grp"><h3>${esc(g.title)}</h3><div class="inst">${esc(g.instructions)}</div>${g.image?`<div class="fig">${figHtml(g.image)}</div>`:""}${groupHtml(g, A)}</div>`).join("");
   $("#parts").innerHTML = name==="reading"
     ? `<div class="pane p passage"><p class="ptitle">${esc(p.title)}</p>${p.passage}</div><div class="pane q" id="qpane">${q}</div>`
     : `<div class="pane" id="qpane"><p class="ptitle">${esc(p.title)}</p>${q}</div>`;
@@ -466,13 +531,13 @@ function renderPart(pi){
 }
 const num = n => `<span class="num" data-num="${n}">${n}</span>`;
 function groupHtml(g, A){
-  const fig = g.image ? `<div class="fig">${FIG[g.image]}</div>` : "";
-  if (g.type==="gap") return fig + `<div class="txt">${g.text.replace(/\{(\d+)\}/g,(_,n)=>`<span class="gapq" data-q="${n}">${num(n)}<input type="text" data-n="${n}" value="${esc(A[n]||"")}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Question ${n}"></span>`)}</div>`;
+  if (g.type==="gap") return `<div class="txt">${g.text.replace(/\{(\d+)\}/g,(_,n)=>`<span class="gapq" data-q="${n}">${num(n)}<input type="text" data-n="${n}" value="${esc(A[n]||"")}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Question ${n}"></span>`)}</div>`;
   if (g.type==="dropdown") return `<div class="wordbox">${g.options.map((o,i)=>`<span><b>${L(i)}</b> ${esc(o)}</span>`).join("")}</div>` +
       `<div class="txt">${g.text.replace(/\{(\d+)\}/g,(_,n)=>`<span class="gapq" data-q="${n}">${num(n)}<select data-n="${n}" aria-label="Question ${n}"><option value=""></option>${g.options.map((o,i)=>`<option value="${L(i)}" ${A[n]===L(i)?"selected":""}>${L(i)} ${esc(o)}</option>`).join("")}</select></span>`)}</div>`;
   if (g.type==="mcq") return g.questions.map(q => `<div class="qn" data-q="${q.n}"><div class="q">${num(q.n)}${esc(q.q)}</div><div class="opts">${q.options.map((o,i)=>`<label class="opt"><input type="radio" name="q${q.n}" data-n="${q.n}" value="${L(i)}" ${A[q.n]===L(i)?"checked":""}><span><b>${L(i)}</b> ${esc(o)}</span></label>`).join("")}</div></div>`).join("");
-  if (g.type==="tfng") return g.questions.map(q => `<div class="qn" data-q="${q.n}"><div class="q">${num(q.n)}${esc(q.q)}</div><div class="tf">${g.options.map(o=>`<label class="opt"><input type="radio" name="q${q.n}" data-n="${q.n}" value="${esc(o)}" ${A[q.n]===o?"checked":""}><span>${esc(o)}</span></label>`).join("")}</div></div>`).join("");
-  if (g.type==="multi") { const ch = A[g.ns[0]]||""; return `<div class="qn" data-q="${g.ns.join(" ")}"><div class="q">${g.ns.map(num).join("")} ${esc(g.q)}</div><div class="opts">${g.options.map((o,i)=>`<label class="opt"><input type="checkbox" data-multi="${g.ns.join(",")}" value="${L(i)}" ${ch.includes(L(i))?"checked":""}><span><b>${L(i)}</b> ${esc(o)}</span></label>`).join("")}</div></div>`; }
+  if (g.type==="match") return `<div class="wordbox list">${g.options.map((o,i)=>`<span><b>${L(i)}</b> ${esc(o)}</span>`).join("")}</div>` + g.questions.map(q => `<div class="qn" data-q="${q.n}"><div class="q">${num(q.n)}${esc(q.q)}</div><select data-n="${q.n}" aria-label="Question ${q.n}"><option value=""></option>${g.options.map((o,i)=>`<option value="${L(i)}" ${A[q.n]===L(i)?"selected":""}>${L(i)}</option>`).join("")}</select></div>`).join("");
+  if (g.type==="tfng"||g.type==="ynng") return g.questions.map(q => `<div class="qn" data-q="${q.n}"><div class="q">${num(q.n)}${esc(q.q)}</div><div class="tf">${g.options.map(o=>`<label class="opt"><input type="radio" name="q${q.n}" data-n="${q.n}" value="${esc(o)}" ${A[q.n]===o?"checked":""}><span>${esc(o)}</span></label>`).join("")}</div></div>`).join("");
+  if (g.type==="multi" && g.ns?.length) { const ch = A[g.ns[0]]||""; return `<div class="qn" data-q="${g.ns.join(" ")}"><div class="q">${g.ns.map(num).join("")} ${esc(g.q)}</div><div class="opts">${g.options.map((o,i)=>`<label class="opt"><input type="checkbox" data-multi="${g.ns.join(",")}" value="${L(i)}" ${ch.includes(L(i))?"checked":""}><span><b>${L(i)}</b> ${esc(o)}</span></label>`).join("")}</div></div>`; }
   return "";
 }
 function bindInputs(){
@@ -534,7 +599,7 @@ function markFlags(){ document.querySelectorAll("#qpane .num").forEach(e => e.cl
 function renderTask(){
   const t = T.writing.tasks[wTask];
   $("#partname").textContent = t.title;
-  $("#wr").innerHTML = `<div class="pane"><p class="ptitle">${esc(t.title)} · ${esc(t.suggested)}</p><div>${t.prompt}</div>${t.image?`<div class="fig" style="margin-top:14px">${FIG[t.image]}</div>`:""}</div>
+  $("#wr").innerHTML = `<div class="pane"><p class="ptitle">${esc(t.title)} · ${esc(t.suggested)}</p><div>${t.prompt}</div>${t.image?`<div class="fig" style="margin-top:14px">${figHtml(t.image)}</div>`:""}</div>
     <div class="pane"><textarea id="ta" spellcheck="false" autocorrect="off" aria-label="${esc(t.title)} answer" placeholder="Type your answer here"></textarea><div class="wc" id="wc"></div></div>`;
   const ta = $("#ta"); ta.value = S.ans.writing[wTask] || "";
   const wc = () => { const n = words(ta.value); $("#wc").textContent = `Words: ${n}` + (n < t.minWords ? ` (at least ${t.minWords})` : ""); };
@@ -557,7 +622,7 @@ function confirmFinish(){
 function endSection(timeUp){
   clearInterval(tick);
   const name = S.section;
-  if (name==="listening") { audio.pause(); audio.onended = null; }
+  if (name==="listening") { audio.pause(); trackI = tracks.length; }
   const next = ORDER[ORDER.indexOf(name)+1];
   curQ = null; showPane = "p"; wTask = 0; S.leftNotice = false;
   if (next) {
@@ -565,6 +630,16 @@ function endSection(timeUp){
     if (timeUp) { intro(); modal(`<h2>Time is up</h2><p>The ${INFO[name][0]} section has ended and your answers have been saved.</p><div class="row"><button class="pri" id="mOk">Continue</button></div>`); $("#mOk").addEventListener("click", closeModal); }
     else intro();
   } else {
+    if (S.preview) {
+      const l = scoreSection("listening", S.ans.listening), rd = scoreSection("reading", S.ans.reading), tid = S.testId;
+      Store.del(S.id); Cur.set(null); stopProtect();
+      app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
+        <h1>Preview finished</h1><p>Listening: ${l.raw} of ${l.total} correct (band ${l.band.toFixed(1)}). Reading: ${rd.raw} of ${rd.total} correct (band ${rd.band.toFixed(1)}).</p>
+        <p class="note">This try is not saved and does not appear among the students.</p>
+        <div class="row"><button class="pri" id="hm">Back to the editor</button></div></div></div></div>`;
+      $("#hm").addEventListener("click", () => { location.hash = "edit/" + tid; });
+      return;
+    }
     S.section = "done"; S.status = "submitted"; S.submittedAt = now(); save(); Cur.set(null); stopProtect();
     app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
       <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}Your answers have been sent to your teacher.</p>
@@ -603,43 +678,414 @@ function resultLookup(){
     <div class="homefoot"><a href="#">Start page</a></div></div>`;
   $("#f").addEventListener("submit", e => {
     e.preventDefault();
-    const r = Store.findByName($("#fn").value.trim(), $("#ln").value.trim())[0], out = $("#out");
-    if (!r) { out.innerHTML = `<p class="err">No test found for this name.</p>`; return; }
-    if (r.status !== "checked") { out.innerHTML = `<p><span class="pill wait">Not checked yet</span></p><p class="note">Your teacher has not checked your test yet. Please come back later.</p>`; return; }
+    const recs = Store.findByName($("#fn").value.trim(), $("#ln").value.trim()), out = $("#out");
+    if (!recs.length) { out.innerHTML = `<p class="err">No test found for this name.</p>`; return; }
+    out.innerHTML = recs.map(r => { const tt = Tests.get(r.testId), head = `<h3 style="margin-top:18px">${esc(tt?.title || "Test")}</h3>`;
+    if (r.status !== "checked") return head + `<p><span class="pill wait">Not checked yet</span></p><p class="note">Your teacher has not checked this test yet. Please come back later.</p>`;
     const g = r.grade;
-    out.innerHTML = `<div class="bands">${[["Listening",g.L],["Reading",g.R],["Writing",g.W],["Overall",g.overall]].map(([k,v])=>`<div><small>${k}</small><b>${v.toFixed(1)}</b></div>`).join("")}</div>
-      <p class="note">Listening: ${g.Lraw} of ${g.Ltotal} correct. Reading: ${g.Rraw} of ${g.Rtotal} correct.</p>`;
+    return head + `<div class="bands">${[["Listening",g.L],["Reading",g.R],["Writing",g.W],["Overall",g.overall]].map(([k,v])=>`<div><small>${k}</small><b>${v.toFixed(1)}</b></div>`).join("")}</div>
+      <p class="note">Listening: ${g.Lraw} of ${g.Ltotal} correct. Reading: ${g.Rraw} of ${g.Rtotal} correct.</p>`; }).join("");
   });
 }
 
 /* ---------- teacher ---------- */
+/* ---------- tests and media ----------
+   Demo: tests are kept in this browser (localStorage), recordings and pictures in IndexedDB.
+   Real site: the same functions call the teacher's Google storage (Apps Script + Sheet + Drive). */
+let memTests = null;
+const Tests = {
+  _all(){
+    let v = null; try { v = JSON.parse(localStorage.getItem("emf_tests")); } catch {}
+    if (!v) v = memTests;
+    if (!v) { v = {[DEMO.id]: {...structuredClone(DEMO), status:"open", demo:true, updatedAt:now()}}; this._save(v); }
+    return v;
+  },
+  _save(v){ memTests = v; try { localStorage.setItem("emf_tests", JSON.stringify(v)); return true; } catch { return false; } },
+  list(){ return Object.values(this._all()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
+  get(id){ return this._all()[id]; },
+  put(t){ const v = this._all(); t.updatedAt = now(); v[t.id] = t; return this._save(v); },
+  del(id){ const v = this._all(); delete v[id]; this._save(v); }
+};
+const MEDIA = {};
+const Media = {
+  _db: null,
+  open(){ return this._db ||= new Promise((res, rej) => { const r = indexedDB.open("emf_media", 1); r.onupgradeneeded = () => r.result.createObjectStore("m"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async put(id, blob){ const db = await this.open(); await new Promise((res, rej) => { const tx = db.transaction("m","readwrite"); tx.objectStore("m").put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); MEDIA[id] = URL.createObjectURL(blob); return id; },
+  async get(id){ const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction("m").objectStore("m").get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+};
+const newId = p => p + now().toString(36) + Math.random().toString(36).slice(2,7);
+const mediaSrc = k => String(k||"").startsWith("m_") ? (MEDIA[k] || "") : (k || "");
+const figHtml = k => FIG[k] || (MEDIA[k] ? `<img src="${MEDIA[k]}" alt="">` : "");
+function mediaIds(t){
+  const ids = [], add = k => { if (String(k||"").startsWith("m_")) ids.push(k); };
+  [].concat(t.listening?.audio || []).forEach(add);
+  SECS.forEach(s => t[s]?.parts?.forEach(p => p.groups.forEach(g => add(g.image))));
+  t.writing?.tasks?.forEach(x => add(x.image));
+  return ids;
+}
+async function loadMedia(t){
+  for (const id of mediaIds(t)) if (!MEDIA[id]) { try { const b = await Media.get(id); if (b) MEDIA[id] = URL.createObjectURL(b); } catch {} }
+}
+
+/* ---------- authoring format ----------
+   The editor keeps simple text: answers in [square brackets], passages as plain paragraphs.
+   compile() turns it into what the test pages show and numbers the questions. */
+const textHtml = s => esc(s).replace(/\n/g, "<br>");
+const passageHtml = s => String(s||"").split(/\n\s*\n/).map(b => b.trim()).filter(Boolean).map(b => b.startsWith("# ") ? `<h2>${esc(b.slice(2))}</h2>` : `<p>${textHtml(b)}</p>`).join("");
+function htmlToText(h){
+  const d = document.createElement("div");
+  d.innerHTML = String(h||"").replace(/<h2[^>]*>/gi, "# ").replace(/<\/h2>/gi, "\n\n").replace(/<\/p>/gi, "\n\n").replace(/<br\s*\/?>/gi, "\n");
+  return d.textContent.replace(/\n{3,}/g, "\n\n").trim();
+}
+function toAuthoring(t){
+  SECS.forEach(s => t[s].parts.forEach(p => {
+    if (s==="reading" && p.ptext == null) p.ptext = htmlToText(p.passage);
+    p.groups.forEach(g => {
+      if ((g.type==="gap"||g.type==="dropdown") && g.src == null)
+        g.src = htmlToText(String(g.text||"").replace(/\{(\d+)\}/g, (_, n) => "[" + (g.type==="gap" ? (g.answers[n]||[]).join("/") : (g.answers[n]||"")) + "]"));
+    });
+  }));
+  t.writing.tasks.forEach(x => { if (x.ptext == null) x.ptext = htmlToText(x.prompt); });
+  return t;
+}
+const lines = a => (a||[]).map(x => String(x).trim()).filter(Boolean);
+function compile(t){
+  SECS.forEach(s => { let n = 1;
+    t[s].parts.forEach(p => {
+      if (s==="reading") p.passage = passageHtml(p.ptext);
+      p.groups.forEach(g => { const first = n;
+        if (g.options && g.type!=="tfng" && g.type!=="ynng") g.options = lines(g.options);
+        if (g.type==="gap"||g.type==="dropdown") {
+          const src = g.src || ""; let html = "", last = 0; g.answers = {};
+          src.replace(/\[([^\]]*)\]/g, (m, a, off) => {
+            html += textHtml(src.slice(last, off)) + "{" + n + "}"; last = off + m.length;
+            g.answers[n] = g.type==="gap" ? a.split("/").map(x => x.trim()).filter(Boolean) : a.trim().toUpperCase();
+            n++; return m; });
+          g.text = html + textHtml(src.slice(last));
+        } else if (g.type==="multi") { g.answers = [...new Set(g.answers||[])].sort(); g.ns = g.answers.map(() => n++); }
+        else (g.questions||[]).forEach(q => { q.n = n++; if (q.options) q.options = lines(q.options); });
+        if (g.type==="tfng") g.options = ["TRUE","FALSE","NOT GIVEN"];
+        if (g.type==="ynng") g.options = ["YES","NO","NOT GIVEN"];
+        g.title = n-1 > first ? `Questions ${first}–${n-1}` : n-1 === first ? `Question ${first}` : "No questions yet";
+      });
+    });
+  });
+  t.writing.tasks.forEach(x => { x.prompt = textHtml(x.ptext); });
+  return t;
+}
+function problems(t){
+  const p = [];
+  if (!String(t.title||"").trim()) p.push("Give the test a name.");
+  if (![].concat(t.listening.audio||[]).filter(Boolean).length) p.push("Listening: upload the recording (MP3).");
+  SECS.forEach(s => {
+    const S2 = s==="listening" ? "Listening" : "Reading";
+    if (!indexSection(t[s]).length) p.push(`${S2}: add questions.`);
+    t[s].parts.forEach(part => {
+      if (s==="reading" && part.groups.length && !String(part.ptext||"").trim()) p.push(`Reading, ${part.title}: paste the passage text.`);
+      part.groups.forEach(g => {
+        const w = `${S2}, ${part.title}, ${g.title}`;
+        if ((g.type==="gap"||g.type==="dropdown") && !Object.keys(g.answers||{}).length) p.push(`${w}: put each answer in [square brackets] in the text.`);
+        if (g.type==="gap" && Object.values(g.answers||{}).some(a => !a.length)) p.push(`${w}: a gap has empty brackets.`);
+        if ((g.type==="dropdown"||g.type==="match"||g.type==="multi") && (g.options||[]).length < 2) p.push(`${w}: add at least two options.`);
+        if (g.type==="dropdown" && Object.values(g.answers||{}).some(a => !/^[A-Z]$/.test(a) || a.charCodeAt(0)-65 >= g.options.length)) p.push(`${w}: in each [ ] write the letter of the right option, for example [B].`);
+        (g.questions||[]).forEach(q => {
+          if (!String(q.q||"").trim()) p.push(`${w}: question ${q.n} has no text.`);
+          if (!q.answer) p.push(`${w}: question ${q.n} has no correct answer.`);
+          if (g.type==="mcq" && (q.options||[]).length < 2) p.push(`${w}: question ${q.n} needs at least two options.`);
+        });
+        if (g.type==="multi") { if (!String(g.q||"").trim()) p.push(`${w}: write the question.`); if (!(g.answers||[]).length) p.push(`${w}: tick the correct answers.`); }
+      });
+    });
+  });
+  t.writing.tasks.forEach(x => { if (!String(x.ptext||"").trim()) p.push(`Writing, ${x.title}: write the task.`); });
+  return p;
+}
+
+/* ---------- starting an attempt ---------- */
+async function startAttempt(t, first, last, preview){
+  await useTest(t);
+  S = {id:newId("s"), first, last, testId:t.id, startedAt:now(), status:"in-progress",
+       section:"listening", started:{}, ends:{}, ans:{listening:{},reading:{},writing:{0:"",1:""}}, flags:{}, leaves:[], part:{}};
+  if (preview) S.preview = true;
+  save(); Cur.set(S.id);
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+  intro();
+}
+
+/* ---------- teacher login ---------- */
 let teacherOk = false;
-function teacher(){
-  if (!teacherOk) {
-    app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">Teacher page</p>
-      <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
-      <p class="err" id="err"></p><button class="pri" style="width:100%">Open</button></form>
-      <p class="note">Demo password: teacher</p></div></div><div class="homefoot"><a href="#">Start page</a></div></div>`;
-    $("#f").addEventListener("submit", e => { e.preventDefault(); if ($("#pw").value === TEACHER_PASSWORD) { teacherOk = true; teacher(); } else $("#err").textContent = "Wrong password."; });
-    return;
+try { teacherOk = sessionStorage.getItem("emf_t") === "1"; } catch {}
+function teacherGate(next){
+  if (teacherOk) return next();
+  app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">Teacher's room</p>
+    <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+    <p class="err" id="err"></p><button class="pri" style="width:100%">Open</button></form>
+    <p class="note">Demo password: teacher</p></div></div><div class="homefoot"><a href="#">Start page</a></div></div>`;
+  $("#f").addEventListener("submit", e => { e.preventDefault();
+    if ($("#pw").value === TEACHER_PASSWORD) { teacherOk = true; try { sessionStorage.setItem("emf_t","1"); } catch {} next(); } else $("#err").textContent = "Wrong password."; });
+}
+const tHead = active => `<div class="thead"><span class="logo" style="font-size:28px">English <i>MF</i></span>
+  <nav class="tabsnav"><a href="#teacher" class="${active==="s"?"on":""}">Students</a><a href="#tests" class="${active==="t"?"on":""}">Tests</a></nav><span class="sp"></span><a href="#">Start page</a></div>`;
+
+/* ---------- tests page ---------- */
+function testsPage(){
+  const list = Tests.list(), recs = Store.list().filter(r => !r.preview);
+  app.innerHTML = `<div class="tpage">${tHead("t")}
+    <div class="row" style="margin:0 0 16px"><a class="btnlike pri" href="#edit/new">New test</a>
+      <label class="btnlike ghost"><input type="file" accept=".json,application/json" id="imp" hidden>Upload a test file</label></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Test</th><th>Status</th><th>Questions</th><th>Students</th><th>Changed</th><th>Actions</th></tr></thead><tbody>
+    ${list.map(t => { const nL = indexSection(t.listening).length, nR = indexSection(t.reading).length, n = recs.filter(r => r.testId===t.id).length;
+      return `<tr><td><b>${esc(t.title)}</b>${t.demo?` <span class="note">(demo)</span>`:""}</td>
+      <td>${t.status==="open"?`<span class="pill ok">Open</span>`:`<span class="pill">Draft</span>`}</td>
+      <td>Listening ${nL} · Reading ${nR}</td><td>${n}</td><td>${fmtDate(t.updatedAt)}</td>
+      <td><div class="row" style="margin:0;gap:6px"><a class="btnlike mini" href="#edit/${esc(t.id)}">Edit</a><button class="mini ghost" data-dup="${esc(t.id)}">Copy</button><button class="mini ghost" data-exp="${esc(t.id)}">Download</button><button class="mini ghost" data-del="${esc(t.id)}">Delete</button></div></td></tr>`; }).join("")}
+    </tbody></table></div>${list.length?"":`<p class="note">No tests yet. Press “New test” to make one.</p>`}
+    <p class="note">Students can choose only tests that are open. “Download” saves a test as one file, with its recordings and pictures, to keep a copy or move it to another computer.</p>
+    <p class="err" id="terr"></p></div>`;
+  app.querySelectorAll("[data-dup]").forEach(b => b.addEventListener("click", () => {
+    const t = structuredClone(Tests.get(b.dataset.dup)); t.id = newId("t"); t.title = "Copy of " + t.title; t.status = "draft"; delete t.demo; Tests.put(t); testsPage(); }));
+  app.querySelectorAll("[data-exp]").forEach(b => b.addEventListener("click", () => exportTest(b.dataset.exp)));
+  app.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
+    const t = Tests.get(b.dataset.del), n = recs.filter(r => r.testId===t.id).length;
+    modal(`<h2>Delete “${esc(t.title)}”?</h2><p>The test will be removed from this site.${n?` ${n} student result${n>1?"s":""} for this test will no longer show their scores.`:""}</p>
+      <div class="row"><button class="danger" id="mYes">Delete</button><button id="mNo">Cancel</button></div>`);
+    $("#mYes").addEventListener("click", () => { Tests.del(t.id); closeModal(); testsPage(); }); $("#mNo").addEventListener("click", closeModal); }));
+  $("#imp").addEventListener("change", e => { const f = e.target.files[0]; if (f) importTest(f); });
+}
+let viewerDl = null; // inside the Claude viewer, files are saved through its downloads service
+try { window.claude?.use?.("downloads")?.then(d => { viewerDl = d; }).catch(() => {}); } catch {}
+const blobToData = b => new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+function dataToBlob(url){
+  const m = /^data:([^;,]*)(;base64)?,(.*)$/s.exec(url); if (!m) throw new Error("bad media");
+  const bin = m[2] ? atob(m[3]) : decodeURIComponent(m[3]), a = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+  return new Blob([a], {type: m[1] || "application/octet-stream"});
+}
+async function exportTest(id){
+  const t = Tests.get(id), media = {};
+  for (const mid of mediaIds(t)) { try { const b = await Media.get(mid); if (b) media[mid] = await blobToData(b); } catch {} }
+  const data = JSON.stringify({format:"english-mf-test", version:1, test:t, media}), filename = (String(t.title).replace(/[^\w\- ]+/g, "").trim() || "test") + ".json";
+  if (viewerDl) { try { await viewerDl.save({filename, data}); } catch {} return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type:"application/json"}));
+  a.download = filename;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+async function importTest(file){
+  try {
+    const d = JSON.parse(await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsText(file); }));
+    if (d.format !== "english-mf-test" || !d.test?.listening || !d.test?.reading || !d.test?.writing) throw new Error("format");
+    for (const [mid, url] of Object.entries(d.media || {})) if (/^m_\w+$/.test(mid) && !MEDIA[mid]) await Media.put(mid, dataToBlob(url));
+    const t = compile(toAuthoring(d.test));
+    if (!t.id || Tests.get(t.id)) t.id = newId("t");
+    t.status = "draft"; delete t.demo;
+    if (!Tests.put(t)) throw new Error("full");
+    testsPage();
+  } catch (e) { $("#terr").textContent = e.message==="full" ? "The browser has no room left for this test." : "This file is not an English MF test file."; }
+}
+
+/* ---------- test editor ---------- */
+let E = null, edSec = "listening", edTimer = null, probTimer = null;
+const TYPES = {gap:"Gap fill: type the answer", dropdown:"Gap fill: choose from a list", mcq:"Multiple choice: one answer", multi:"Multiple choice: several answers",
+  tfng:"True / False / Not Given", ynng:"Yes / No / Not Given", match:"Matching: headings, features, endings"};
+const DEF_INST = {gap:"Complete the notes below. Write ONE WORD AND/OR A NUMBER for each answer.", dropdown:"Complete the summary. Choose the correct word, A–G, for each gap.",
+  mcq:"Choose the correct letter, A, B or C.", multi:"Choose TWO letters, A–E.",
+  tfng:"Do the following statements agree with the information given in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+  ynng:"Do the following statements agree with the views of the writer? Choose YES, NO or NOT GIVEN.",
+  match:"Choose the correct heading for each paragraph from the list of headings below."};
+function newGroup(type){
+  const g = {type, instructions: DEF_INST[type]};
+  if (type==="gap") g.src = "";
+  if (type==="dropdown") { g.options = []; g.src = ""; }
+  if (type==="mcq") g.questions = [{q:"", options:[], answer:""}];
+  if (type==="multi") { g.q = ""; g.options = []; g.answers = []; }
+  if (type==="tfng"||type==="ynng") g.questions = [{q:"", answer:""}];
+  if (type==="match") { g.options = []; g.questions = [{q:"", answer:""}]; }
+  return g;
+}
+function blankTest(){
+  return {id:newId("t"), title:"New test", status:"draft",
+    listening:{audio:[], audioNames:[], reviewSeconds:120, parts:[1,2,3,4].map(i => ({title:"Part "+i, groups:[]}))},
+    reading:{seconds:3600, parts:[1,2,3].map(i => ({title:"Passage "+i, ptext:"", groups:[]}))},
+    writing:{seconds:3600, tasks:[{title:"Task 1", minWords:150, suggested:"about 20 minutes", ptext:""}, {title:"Task 2", minWords:250, suggested:"about 40 minutes", ptext:""}]}};
+}
+const getP = (o, path) => path.split(".").reduce((a, k) => a?.[k], o);
+function setP(o, path, v){ const ks = path.split("."), last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; }
+
+function editor(id){
+  if (id === "new") { const t = blankTest(); Tests.put(t); location.replace("#edit/" + t.id); return; }
+  const t = Tests.get(id); if (!t) { location.hash = "tests"; return; }
+  E = compile(toAuthoring(structuredClone(t)));
+  if (!Array.isArray(E.listening.audio)) E.listening.audio = [].concat(E.listening.audio || []).filter(Boolean);
+  E.listening.audioNames ||= E.listening.audio.map(a => String(a).startsWith("m_") ? "Recording" : a);
+  loadMedia(E).then(renderEditor);
+}
+function saveEditor(now_){
+  clearTimeout(edTimer);
+  const go = () => { const ok = Tests.put(structuredClone(E)); const el = $("#saved"); if (el) el.textContent = ok ? "Saved" : "Not saved: the browser has no room left"; };
+  if (now_) go(); else { const el = $("#saved"); if (el) el.textContent = "Saving…"; edTimer = setTimeout(go, 500); }
+}
+function renderEditor(){
+  const open = E.status === "open";
+  app.innerHTML = `<div class="ed"><div class="edtop"><a href="#tests">‹ Tests</a>
+      <input type="text" data-path="title" value="${esc(E.title)}" aria-label="Test name">
+      <span class="note" id="saved">Saved</span>
+      <button class="ghost mini" id="try">Try it</button>
+      <button class="${open?"ghost":"pri"} mini" id="openbtn">${open?"Close for students":"Open for students"}</button></div>
+    <p class="note">${open?`<span class="pill ok">Open for students</span>`:`<span class="pill">Draft: students cannot see it</span>`} · Changes are saved automatically. Questions are numbered automatically.</p>
+    <div id="probs"></div>
+    <div class="secnav">${ORDER.map(s => `<button class="mini ${s===edSec?"on":""}" data-sec="${s}">${INFO[s][0]}</button>`).join("")}</div>
+    <div id="edbody">${edSection()}</div></div>`;
+  bindEditor(); showProbs();
+}
+function rerenderBody(){ const b = $("#edbody"); if (!b) return; const y = scrollY; b.innerHTML = edSection(); bindEditor(b); scrollTo(0, y); showProbs(); }
+function showProbs(){
+  const el = $("#probs"); if (!el) return;
+  const p = problems(E), nL = indexSection(E.listening).length, nR = indexSection(E.reading).length;
+  const info = `Listening: ${nL} questions. Reading: ${nR} questions.` + ((nL && nL!==40) || (nR && nR!==40) ? " A full IELTS test has 40 in each; scores are scaled to 40." : "");
+  el.innerHTML = p.length ? `<div class="probs"><b>Before students can take this test:</b><ul>${p.slice(0,6).map(x => `<li>${esc(x)}</li>`).join("")}${p.length>6?`<li>and ${p.length-6} more</li>`:""}</ul><p class="help">${info}</p></div>` : `<p class="note">${info}</p>`;
+}
+const letters = n => Array.from({length:Math.max(n,0)}, (_, i) => L(i));
+const optsText = a => esc((a||[]).join("\n"));
+const moveBtns = (arr, i, len, what) => `${i>0?`<button class="mini ghost" data-act="up" data-path="${arr}" data-i="${i}" aria-label="Move ${what} up">↑</button>`:""}${i<len-1?`<button class="mini ghost" data-act="down" data-path="${arr}" data-i="${i}" aria-label="Move ${what} down">↓</button>`:""}<button class="mini ghost" data-act="del" data-path="${arr}" data-i="${i}" data-what="${what}" aria-label="Delete ${what}">✕</button>`;
+const sel = (path, val, opts, label) => `<select data-path="${path}" aria-label="${esc(label)}"><option value=""${val?"":" selected"}>Answer…</option>${opts.map(([v, t]) => `<option value="${esc(v)}" ${v===val?"selected":""}>${esc(t)}</option>`).join("")}</select>`;
+function imageField(path, key){
+  return `<div class="field"><label>Picture (map, plan, diagram, chart)</label>${key ? `<div class="thumb">${figHtml(key)}</div><button class="mini ghost" data-act="noimg" data-path="${path}">Remove picture</button>` :
+    `<label class="btnlike ghost mini" style="justify-self:start"><input type="file" accept="image/*" data-img="${path}" hidden>Add picture</label>`}</div>`;
+}
+function groupEd(P, g, gi, len){
+  let b = "";
+  const linesField = (path, arr, label, help) => `<div class="field"><label>${label}</label><textarea data-path="${path}" data-lines="1" data-re="1" rows="${Math.max(3, (arr||[]).length+1)}">${optsText(arr)}</textarea>${help?`<p class="help">${help}</p>`:""}</div>`;
+  if (g.type==="gap") b = `<div class="field"><label>Text with the answers in [square brackets]</label><textarea data-path="${P}.src" rows="7">${esc(g.src)}</textarea>
+    <p class="help">Example: Day: [Thursday] evenings. If several answers are right, separate them with a slash: [7/seven]. Each [ ] becomes a numbered gap.</p></div>`;
+  if (g.type==="dropdown") b = linesField(`${P}.options`, g.options, "Words to choose from, one per line", "They get the letters A, B, C… in this order.") +
+    `<div class="field"><label>Text with the right letter in [square brackets]</label><textarea data-path="${P}.src" rows="6">${esc(g.src)}</textarea>
+    <p class="help">Example: The bowls were made of [A]. Each [ ] becomes a numbered gap with a list to choose from.</p></div>`;
+  if (g.type==="mcq") b = g.questions.map((q, qi) => `<div class="ecard"><div class="ehead"><b>Question ${q.n}</b><span class="sp"></span>${moveBtns(`${P}.questions`, qi, g.questions.length, "question")}</div>
+      <div class="field"><input type="text" data-path="${P}.questions.${qi}.q" value="${esc(q.q)}" placeholder="Question text" aria-label="Question ${q.n} text"></div>
+      ${linesField(`${P}.questions.${qi}.options`, q.options, "Options, one per line")}
+      <div class="field"><label>Correct answer</label>${sel(`${P}.questions.${qi}.answer`, q.answer, q.options.map((o, i) => [L(i), `${L(i)}  ${o}`]), `Question ${q.n} answer`)}</div></div>`).join("") +
+    `<button class="mini" data-act="addq" data-path="${P}.questions" data-tpl="mcq">+ Add question</button>`;
+  if (g.type==="multi") b = `<div class="field"><label>Question</label><input type="text" data-path="${P}.q" value="${esc(g.q)}" placeholder="Which TWO things…"></div>` +
+    linesField(`${P}.options`, g.options, "Options, one per line") +
+    `<div class="field"><label>Correct answers</label><div class="checks">${g.options.map((o, i) => `<label><input type="checkbox" data-multi="${P}.answers" value="${L(i)}" ${g.answers.includes(L(i))?"checked":""}>${L(i)}</label>`).join("") || `<span class="note">Add options first.</span>`}</div>
+    <p class="help">Tick as many as the student must choose. Each tick is one question number.</p></div>`;
+  if (g.type==="tfng"||g.type==="ynng"||g.type==="match") {
+    const ans = g.type==="match" ? g.options.map((o, i) => [L(i), `${L(i)}  ${o}`]) : (g.type==="tfng" ? ["TRUE","FALSE","NOT GIVEN"] : ["YES","NO","NOT GIVEN"]).map(x => [x, x]);
+    b = (g.type==="match" ? linesField(`${P}.options`, g.options, "List to match from, one per line", "For example the headings i–viii or the people A–E. They get the letters A, B, C… in this order.") : "") +
+      `<div class="field"><label>${g.type==="match" ? "Questions (for example: Paragraph A)" : "Statements"}</label>` +
+      g.questions.map((q, qi) => `<div class="qrow"><span class="num">${q.n}</span><input type="text" data-path="${P}.questions.${qi}.q" value="${esc(q.q)}" aria-label="Question ${q.n} text">
+        ${sel(`${P}.questions.${qi}.answer`, q.answer, ans, `Question ${q.n} answer`)}<span>${moveBtns(`${P}.questions`, qi, g.questions.length, "question")}</span></div>`).join("") +
+      `</div><button class="mini" data-act="addq" data-path="${P}.questions" data-tpl="stmt">+ Add ${g.type==="match"?"question":"statement"}</button>`;
   }
-  const rows = Store.list();
-  app.innerHTML = `<div class="tpage"><div class="thead"><span class="logo" style="font-size:28px">English <i>MF</i></span><b>Students</b><span class="sp"></span>
-    <button class="ghost" id="reset">Clear demo data</button><a href="#">Start page</a></div>
-    <p class="note">${esc(T.title)}. Listening and Reading are marked automatically. Open a student to read the essays, give the Writing bands and release the result.</p>
-    <div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Started</th><th>Status</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Overall</th><th>Left the page</th></tr></thead><tbody>
-    ${rows.map(r => { const l = scoreSection("listening", r.ans.listening), rd = scoreSection("reading", r.ans.reading), g = r.grade;
-      return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${fmtDate(r.startedAt)}</td>
+  return `<div class="ecard g"><div class="ehead"><b>${esc(g.title)}</b><span class="note">${TYPES[g.type]}</span><span class="sp"></span>${moveBtns(P.replace(/\.\d+$/, ""), gi, len, "question group")}</div>
+    <div class="field"><label>Instructions</label><textarea data-path="${P}.instructions" rows="2">${esc(g.instructions)}</textarea></div>
+    ${b}${imageField(`${P}.image`, g.image)}</div>`;
+}
+function partEd(s, pi, p){
+  const P = `${s}.parts.${pi}`, len = E[s].parts.length, what = s==="reading" ? "passage" : "part";
+  return `<div class="ecard"><div class="ehead"><input type="text" data-path="${P}.title" value="${esc(p.title)}" aria-label="Name of this ${what}" style="font-weight:700;max-width:260px"><span class="sp"></span>${moveBtns(`${s}.parts`, pi, len, what)}</div>
+    ${s==="reading" ? `<div class="field"><label>Passage text</label><textarea data-path="${P}.ptext" rows="12">${esc(p.ptext)}</textarea>
+      <p class="help">Paste the text. Leave an empty line between paragraphs. A line that starts with # and a space becomes the heading.</p></div>` : ""}
+    ${p.groups.map((g, gi) => groupEd(`${P}.groups.${gi}`, g, gi, p.groups.length)).join("")}
+    <div class="row" style="margin-top:6px"><select id="nt_${s}_${pi}" aria-label="Type of questions to add">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
+      <button class="mini" data-act="addg" data-path="${P}.groups" data-sel="nt_${s}_${pi}">+ Add questions</button></div></div>`;
+}
+function edSection(){
+  const s = edSec;
+  if (s==="listening") {
+    const L_ = E.listening;
+    return `<div class="ecard"><h3>Recording</h3>
+      ${L_.audio.map((a, i) => `<div class="track"><div><div class="note">${i+1}. ${esc(L_.audioNames?.[i] || "Recording")}</div><audio controls preload="metadata" src="${esc(mediaSrc(a))}"></audio></div><span>${moveBtns("listening.audio", i, L_.audio.length, "recording")}</span></div>`).join("") || `<p class="note">No recording yet.</p>`}
+      <label class="btnlike ghost mini"><input type="file" accept="audio/*,.mp3" id="aud" multiple hidden>Add MP3 files</label>
+      <p class="help">You can add one file for the whole section or one file per part. They play one after another in this order, once.</p>
+      <div class="field" style="margin-top:12px"><label for="rv">Minutes to check answers after the recording</label><input type="number" id="rv" min="0" max="10" step="1" data-path="listening.reviewSeconds" data-scale="60" value="${Math.round(L_.reviewSeconds/60)}"></div></div>
+      ${L_.parts.map((p, pi) => partEd("listening", pi, p)).join("")}
+      <button data-act="addpart" data-sec="listening">+ Add part</button>`;
+  }
+  if (s==="reading") return `<div class="ecard"><div class="field"><label for="rs">Minutes for Reading</label><input type="number" id="rs" min="5" max="180" data-path="reading.seconds" data-scale="60" value="${Math.round(E.reading.seconds/60)}"></div></div>
+      ${E.reading.parts.map((p, pi) => partEd("reading", pi, p)).join("")}
+      <button data-act="addpart" data-sec="reading">+ Add passage</button>`;
+  return `<div class="ecard"><div class="field"><label for="ws">Minutes for Writing</label><input type="number" id="ws" min="5" max="180" data-path="writing.seconds" data-scale="60" value="${Math.round(E.writing.seconds/60)}"></div></div>
+    ${E.writing.tasks.map((x, i) => `<div class="ecard"><h3>${esc(x.title)}</h3>
+      <div class="field"><label>Task text</label><textarea data-path="writing.tasks.${i}.ptext" rows="7">${esc(x.ptext)}</textarea></div>
+      <div class="field"><label>Minimum words</label><input type="number" min="0" max="1000" data-path="writing.tasks.${i}.minWords" value="${x.minWords}"></div>
+      ${imageField(`writing.tasks.${i}.image`, x.image)}</div>`).join("")}`;
+}
+function edChanged(){ compile(E); saveEditor(); clearTimeout(probTimer); probTimer = setTimeout(() => { showProbs();
+  document.querySelectorAll("#edbody .ecard.g").forEach(c => { const del = c.querySelector('[data-act="del"][data-what="question group"]'); if (!del) return; const g = getP(E, del.dataset.path + "." + del.dataset.i); const b = c.querySelector(".ehead b"); if (g && b) b.textContent = g.title; }); }, 400); }
+function bindEditor(root = app){
+  root.querySelectorAll("[data-sec]").forEach(b => b.addEventListener("click", () => {
+    if (b.dataset.act === "addpart") { const s = b.dataset.sec, n = E[s].parts.length + 1; E[s].parts.push(s==="reading" ? {title:"Passage "+n, ptext:"", groups:[]} : {title:"Part "+n, groups:[]}); edChanged(); rerenderBody(); return; }
+    edSec = b.dataset.sec; renderEditor(); }));
+  root.querySelectorAll("[data-path]:not(button)").forEach(el => {
+    const upd = () => {
+      let v = el.value;
+      if (el.dataset.lines) v = v.split("\n");
+      else if (el.type === "number") { v = Math.max(0, parseFloat(v) || 0); if (el.dataset.scale) v = Math.round(v * +el.dataset.scale); }
+      setP(E, el.dataset.path, v); edChanged();
+    };
+    el.addEventListener(el.tagName === "SELECT" ? "change" : "input", upd);
+    if (el.dataset.re) el.addEventListener("change", () => { compile(E); rerenderBody(); });
+  });
+  root.querySelectorAll("[data-multi]").forEach(el => el.addEventListener("change", () => {
+    setP(E, el.dataset.multi, [...root.querySelectorAll(`[data-multi="${el.dataset.multi}"]:checked`)].map(x => x.value)); edChanged(); rerenderBody(); }));
+  root.querySelectorAll("button[data-act]").forEach(b => b.addEventListener("click", () => {
+    const act = b.dataset.act, path = b.dataset.path, i = +b.dataset.i;
+    if (act === "addpart") return;
+    if (act === "addg") { getP(E, path).push(newGroup($("#" + b.dataset.sel).value)); }
+    if (act === "addq") { getP(E, path).push(b.dataset.tpl === "mcq" ? {q:"", options:[], answer:""} : {q:"", answer:""}); }
+    if (act === "up" || act === "down") { const a = getP(E, path), j = act === "up" ? i-1 : i+1; [a[i], a[j]] = [a[j], a[i]];
+      if (path === "listening.audio") { const nm = E.listening.audioNames; [nm[i], nm[j]] = [nm[j], nm[i]]; } }
+    if (act === "noimg") setP(E, path, "");
+    if (act === "del") {
+      const what = b.dataset.what, doDel = () => { getP(E, path).splice(i, 1); if (path === "listening.audio") E.listening.audioNames.splice(i, 1); edChanged(); rerenderBody(); };
+      if (what === "question") return doDel();
+      modal(`<h2>Delete this ${esc(what)}?</h2><p>This cannot be undone.</p><div class="row"><button class="danger" id="mYes">Delete</button><button id="mNo">Cancel</button></div>`);
+      $("#mYes").addEventListener("click", () => { closeModal(); doDel(); }); $("#mNo").addEventListener("click", closeModal); return;
+    }
+    edChanged(); rerenderBody();
+  }));
+  root.querySelectorAll("[data-img]").forEach(el => el.addEventListener("change", async () => {
+    const f = el.files[0]; if (!f) return; const id = newId("m_"); await Media.put(id, f); setP(E, el.dataset.img, id); edChanged(); rerenderBody(); }));
+  const aud = root.querySelector("#aud");
+  if (aud) aud.addEventListener("change", async () => {
+    for (const f of [...aud.files].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric:true}))) { const id = newId("m_"); await Media.put(id, f); E.listening.audio.push(id); E.listening.audioNames.push(f.name); }
+    edChanged(); rerenderBody(); });
+  if (root === app) {
+    $("#try").addEventListener("click", () => {
+      saveEditor(true);
+      if (![].concat(E.listening.audio).length || !indexSection(E.listening).length || !indexSection(E.reading).length) {
+        modal(`<h2>Not ready to try yet</h2><p>Add the Listening recording and at least one question in Listening and in Reading first.</p><div class="row"><button class="pri" id="mOk">OK</button></div>`); $("#mOk").addEventListener("click", closeModal); return; }
+      startAttempt(Tests.get(E.id), "Preview", "", true);
+    });
+    $("#openbtn").addEventListener("click", () => {
+      if (E.status === "open") { E.status = "draft"; saveEditor(true); renderEditor(); return; }
+      const p = problems(E);
+      if (p.length) { modal(`<h2>Not ready for students</h2><p>Please fix these first:</p><ul>${p.slice(0,8).map(x => `<li>${esc(x)}</li>`).join("")}${p.length>8?`<li>and ${p.length-8} more</li>`:""}</ul><div class="row"><button class="pri" id="mOk">OK</button></div>`); $("#mOk").addEventListener("click", closeModal); return; }
+      E.status = "open"; saveEditor(true); renderEditor();
+    });
+  }
+}
+
+/* ---------- students ---------- */
+function teacher(){
+  const rows = Store.list().filter(r => !r.preview);
+  app.innerHTML = `<div class="tpage">${tHead("s")}
+    <p class="note">Listening and Reading are marked automatically. Open a student to read the essays, give the Writing bands and release the result. <button class="ghost mini" id="reset">Clear student data</button></p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Test</th><th>Started</th><th>Status</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Overall</th><th>Left the page</th></tr></thead><tbody>
+    ${rows.map(r => { const tt = Tests.get(r.testId), z = {raw:0,total:0,band:0}, l = tt ? scoreSection("listening", r.ans.listening, tt) : z, rd = tt ? scoreSection("reading", r.ans.reading, tt) : z, g = r.grade;
+      return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${tt?esc(tt.title):`<span class="note">deleted test</span>`}</td><td>${fmtDate(r.startedAt)}</td>
       <td>${r.status==="checked"?`<span class="pill ok">Checked</span>`:r.status==="submitted"?`<span class="pill wait">To check</span>`:`<span class="pill">In progress: ${esc(r.section)}</span>`}</td>
       <td>${l.raw}/${l.total} · ${l.band.toFixed(1)}</td><td>${rd.raw}/${rd.total} · ${rd.band.toFixed(1)}</td><td>${g?g.W.toFixed(1):"–"}</td><td>${g?`<b>${g.overall.toFixed(1)}</b>`:"–"}</td>
       <td>${r.leaves.length ? `<span class="bad">${r.leaves.length} ${r.leaves.length===1?"time":"times"}</span>` : "no"}</td></tr>`; }).join("")}
     </tbody></table></div>${rows.length?"":`<p class="note">No students yet.</p>`}</div>`;
   app.querySelectorAll("tr[data-id]").forEach(tr => { const open = () => student(tr.dataset.id); tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key==="Enter") open(); }); });
-  $("#reset").addEventListener("click", () => { modal(`<h2>Clear demo data?</h2><p>All attempts saved in this browser will be removed. The sample student will come back.</p><div class="row"><button class="danger" id="mYes">Clear</button><button id="mNo">Cancel</button></div>`);
+  $("#reset").addEventListener("click", () => { modal(`<h2>Clear student data?</h2><p>All attempts saved in this browser will be removed. Tests stay. The sample student will come back.</p><div class="row"><button class="danger" id="mYes">Clear</button><button id="mNo">Cancel</button></div>`);
     $("#mYes").addEventListener("click", () => { Store.reset(); closeModal(); teacher(); }); $("#mNo").addEventListener("click", closeModal); });
 }
 function student(id){
-  const r = Store.get(id); if (!r) return teacher();
+  const r = Store.get(id), tt = r && Tests.get(r.testId); if (!r || !tt) return teacher();
+  setTest(tt);
   const l = scoreSection("listening", r.ans.listening), rd = scoreSection("reading", r.ans.reading), g = r.grade || {};
   const bandOpts = v => `<option value="">–</option>` + Array.from({length:19},(_,i)=>(18-i)*.5).map(b=>`<option value="${b}" ${v===b?"selected":""}>${b.toFixed(1)}</option>`).join("");
   const table = (s, name) => `<h3 style="margin-top:28px">${name}: ${s.raw} of ${s.total} correct, band ${s.band.toFixed(1)}</h3><div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Student answer</th><th>Correct answer</th><th>Mark</th></tr></thead><tbody>
@@ -658,7 +1104,7 @@ function student(id){
     <p class="note">Writing band = (Task 1 + 2 × Task 2) ÷ 3. Overall = average of Listening, Reading and Writing, rounded as in IELTS. The student sees the result only after you release it.</p>
     <p class="err" id="rerr"></p>
     ${table(l,"Listening")}${table(rd,"Reading")}
-    <p class="note">${esc(T.bands.note)}</p></div>`;
+    <p class="note">${esc(T.bands?.note || (l.total!==40||rd.total!==40 ? "Raw scores are scaled to 40 questions before conversion to a band." : ""))}</p></div>`;
   $("#back").addEventListener("click", teacher);
   app.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => { const i = b.dataset.copy;
     navigator.clipboard.writeText(r.ans.writing?.[i]||"").then(()=>{ $("#c"+i).textContent = "Copied"; }).catch(()=>{ const sel = getSelection(), rg = document.createRange(); rg.selectNodeContents($("#e"+i)); sel.removeAllRanges(); sel.addRange(rg); $("#c"+i).textContent = "Text selected, press Ctrl+C"; }); }));
