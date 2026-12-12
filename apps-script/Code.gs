@@ -6,11 +6,12 @@
    Set your own password for the teacher's room on the next line, then deploy:
    Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone. */
 const TEACHER_PASSWORD = "CHANGE-ME";
+const TEACHER_CREDENTIAL_KEY = "teacher_password_credential";
 
 const FOLDER_NAME = "English MF data";
 const CHUNK = 4 * 1024 * 1024; // recordings travel in 4 MB pieces
 
-function doGet() { return out({ok: true, app: "english-mf", version: 1}); }
+function doGet() { return out({ok: true, app: "english-mf", version: 2}); }
 
 function doPost(e) {
   let req;
@@ -31,7 +32,16 @@ function handle(r) {
   if (a === "findAttempts") return {ok: true, attempts: findAttempts(r.first, r.last)};
   if (a === "putAttempt") return putAttempt(r.attempt, isTeacher(r));
   // ----- teacher -----
-  if (!isTeacher(r)) { Utilities.sleep(800); return {ok: false, error: TEACHER_PASSWORD === "CHANGE-ME" ? "password not set" : "password"}; }
+  if (!isTeacher(r)) { Utilities.sleep(800); return {ok: false, error: TEACHER_PASSWORD === "CHANGE-ME" && !teacherCredential() ? "password not set" : "password"}; }
+  if (a === "changeTeacherPassword") return locked(() => {
+    if (!isTeacher(r) || !isTeacher({pw:r.currentPassword})) return {ok:false,error:"current password"};
+    const password=r.newPassword;
+    if (typeof password!=="string" || password.length<8 || password.length>256 || password===r.currentPassword)
+      return {ok:false,error:"invalid new password"};
+    const salt=Utilities.getUuid();
+    PropertiesService.getScriptProperties().setProperty(TEACHER_CREDENTIAL_KEY,JSON.stringify({salt,digest:teacherPasswordDigest(password,salt)}));
+    return {ok:true};
+  });
   if (a === "teacherData") {
     const tests = readJson("tests.json", {}), attempts = [];
     attemptFiles().forEach(f => { const v = parse(f); Object.values(v).forEach(x => attempts.push(x)); });
@@ -57,7 +67,19 @@ function handle(r) {
   return {ok: false, error: "unknown action"};
 }
 
-function isTeacher(r) { return TEACHER_PASSWORD !== "CHANGE-ME" && typeof r.pw === "string" && r.pw === TEACHER_PASSWORD; }
+function teacherCredential() {
+  const stored=PropertiesService.getScriptProperties().getProperty(TEACHER_CREDENTIAL_KEY);
+  return stored ? JSON.parse(stored) : null;
+}
+function teacherPasswordDigest(password,salt) {
+  return Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,salt+":"+password,Utilities.Charset.UTF_8));
+}
+function isTeacher(r) {
+  if (typeof r.pw!=="string") return false;
+  const credential=teacherCredential();
+  if (credential) return teacherPasswordDigest(r.pw,credential.salt)===credential.digest;
+  return TEACHER_PASSWORD!=="CHANGE-ME" && r.pw===TEACHER_PASSWORD;
+}
 
 /* ----- tests: students get open tests only, without the answer keys ----- */
 function getTest(r) {

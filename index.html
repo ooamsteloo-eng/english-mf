@@ -15,6 +15,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
+#app{min-height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,Arial,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.1;margin:0 0 10px}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -66,6 +67,8 @@ button.delete-test{color:var(--bad)}
 .test-setup{max-width:640px;margin:clamp(20px,5vw,60px) auto 0;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,34px)}
 .test-setup h1{font-size:clamp(27px,4vw,37px);margin:12px 0}
 .test-setup form{margin-top:22px}
+.show-passwords{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
+.show-passwords input{width:18px;height:18px;accent-color:var(--blue)}
 .name-fields,.key-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
 .result-list{display:grid;gap:12px;margin-top:20px}
 .result-search{width:min(100%,440px)}
@@ -94,8 +97,21 @@ button.delete-test{color:var(--bad)}
 .practice-content td,.practice-content th,.passage td,.passage th{border:1px solid var(--line);padding:6px;overflow-wrap:anywhere}
 .practice-content .qn{font-weight:600}
 .practice-content .opt{margin:5px 0;font-weight:400}
+.practice-content .matching-choices td:first-child{min-width:10em}
 .practice-content .match-option{text-align:center}
-.practice-content .match-option input{width:20px;height:20px;vertical-align:middle;cursor:pointer}
+.practice-content .match-option input{width:20px;height:20px;vertical-align:middle;cursor:pointer;margin:0;accent-color:var(--blue)}
+.matching-choice>span{display:none}
+@media(max-width:900px){
+  .practice-content .matching-choices,.matching-choices tbody{display:block}
+  .matching-choices thead{display:none}
+  .matching-choices tr[data-q]{display:flex;flex-wrap:wrap;gap:6px;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px;line-height:1.45}
+  .practice-content .matching-choices td:first-child{flex:0 0 100%;min-width:0;padding:0 0 4px;border:0}
+  .practice-content .matching-choices .match-option{flex:0 0 auto;padding:0;border:0}
+  .matching-choice{display:flex;align-items:center;justify-content:center;gap:6px;padding:0 8px;min-width:52px;min-height:44px;
+    border:1px solid var(--line);border-radius:8px;background:var(--soft);cursor:pointer}
+  .matching-choice>span{display:inline;font-weight:650}
+  .matching-choice:has(input:checked){border-color:var(--blue);box-shadow:0 0 0 1px var(--blue)}
+}
 .practice-content .gapq select{max-width:min(20em,100%)}
 .practice-content .wordbox{margin:12px 0}
 .practice-content .num{margin-left:3px}
@@ -104,11 +120,17 @@ button.delete-test{color:var(--bad)}
 .practice-content .gapq select{width:auto}
 .practice-content p{margin:8px 0}
 
-.exam{height:100%;display:grid;grid-template-rows:auto auto 1fr auto}
+.exam{height:100vh;height:100dvh;overflow:hidden;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+.exam-session{display:flex;flex-direction:column}
+.exam-session>.body{flex:1;min-height:0}
+.exam-session>.top,.exam-session>.secbar,.exam-session>.tabs,.exam-session>.nav{flex-shrink:0}
+.exam-session .pane{min-height:0;overscroll-behavior:contain}
+.exam-session .body{overflow:hidden}
+.exam-session .writing-body{overflow:auto}
 .top{background:var(--bar);color:#fff;display:flex;align-items:center;gap:14px;padding:8px 14px;flex-wrap:wrap}
 .top .logo{font-size:22px}
 .top .logo i{color:#7ea6ff}
-.top .who{opacity:.8;font-size:14px;flex:1 1 140px}
+.top .who{opacity:.8;font-size:14px;flex:1 1 72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top .logo{cursor:pointer}
 .top .exitb{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);min-height:32px;padding:2px 12px}
 .timer{font-weight:800;font-variant-numeric:tabular-nums;font-size:18px;background:#ffffff1a;border-radius:8px;padding:4px 12px}
@@ -185,7 +207,7 @@ button.delete-test{color:var(--bad)}
 #sync{position:fixed;left:10px;bottom:10px;z-index:8;background:var(--bg);border:1px solid #d0d0d0;border-radius:8px;padding:6px 10px;font-size:13px;max-width:min(420px,90vw);box-shadow:0 2px 8px #0002}
 #sync.err{border-color:#c0392b;color:#c0392b}
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:9}
-.modal .in{background:var(--bg);border-radius:14px;padding:22px;max-width:440px;width:100%}
+.modal .in{background:var(--bg);border-radius:14px;padding:22px;max-width:440px;width:100%;max-height:100%;overflow:auto}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .protect{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .protect input,.protect textarea,.protect select{user-select:text;-webkit-user-select:text}
@@ -240,7 +262,8 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--soft)}
 .checks label{display:flex;gap:6px;align-items:center;font-weight:600}
 .thumb{max-width:260px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:6px;margin:6px 0}
 .thumb img,.thumb svg{max-width:100%;display:block}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+@media(max-width:600px){.edtop{position:static}.edtop .field{flex:1 1 165px}.edtop>input{flex:1 1 100%}.qrow{grid-template-columns:auto minmax(0,1fr)}.qrow select{grid-column:2}.qrow>span:last-child{grid-column:2}
+table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -394,15 +417,16 @@ async function useTest(t){ await loadMedia(t); setTest(t); }
 async function route(){
   clearInterval(tick); stopProtect(); closeModal(); audio.pause();
   const h = location.hash.slice(1);
+  scrollTo(0,0);
   S = null;
   if (h === "teacher/lock") {
-    teacherOk=false; teacherPw="";
-    sessionValue("emf_t",null); sessionValue("emf_pw",null);
+    lockTeacher();
     location.replace("#reading");
     return;
   }
   if (h === "teacher") return teacherGate(()=>readingLibrary(true));
   if (h === "teacher/results") return teacherGate(teacher);
+  if (h === "teacher/password") return teacherGate(teacherPasswordSettings);
   if (h.startsWith("teacher/result/")) return teacherGate(()=>student(h.slice(15)));
   if (h.startsWith("reading-edit/")) return teacherGate(()=>readingEditor(h.slice(13)));
   if (h === "tests") return teacherGate(testsPage);
@@ -526,7 +550,7 @@ async function loadReading(entry, revision = entry.revision){
 function libraryHeader(manage = false){
   const hash=location.hash;
   const links=manage
-    ? [["teacher","Manage tests"],["teacher/results","Student results"],["reading","Student view"],["teacher/lock","Lock workspace"]]
+    ? [["teacher","Manage tests"],["teacher/results","Student results"],["teacher/password","Change password"],["reading","Student view"],["teacher/lock","Lock workspace"]]
     : [["reading","Tests"],["result","My results"],["teacher","Teacher workspace"]];
   return `<header class="library-header"><a class="logo" href="#reading">English <i>MF</i></a>
     <nav aria-label="${manage?"Teacher workspace":"Main navigation"}">
@@ -907,11 +931,10 @@ function section(resumed){
   const name = S.section, title = INFO[name][0];
   if (!S.practice) startProtect();
   const reading = name==="reading";
-  const body = name==="writing" ? `<div class="body"><div class="wr" id="wr"></div></div>`
+  const body = name==="writing" ? `<div class="body writing-body"><div class="wr" id="wr"></div></div>`
     : (reading ? `<div class="tabs"><button id="tp" class="${showPane==="p"?"on":""}">Passage</button><button id="tq" class="${showPane==="q"?"on":""}">Questions</button></div>` : "") +
       `<div class="body"><div id="parts" class="${reading?"split":"one"}" data-show="${showPane}"></div></div>`;
-  const rows = ["auto","auto"]; if (S.leftNotice) rows.push("auto"); if (reading) rows.push("auto"); rows.push("1fr","auto");
-  app.innerHTML = `<div class="exam${S.practice ? "" : " protect"}" style="grid-template-rows:${rows.join(" ")}">${topBar()}
+  app.innerHTML = `<div class="exam exam-session${S.practice ? "" : " protect"}">${topBar()}
     <div class="secbar"><b>${title}</b><span id="partname" class="note"></span><span class="sp"></span>
       ${name==="listening"?`<span class="audio"><span id="astat">Recording playing</span><label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="${audio.volume}"></label></span>`:""}
       ${name!=="writing"?`<button class="ghost" id="flag" title="Mark the selected question to come back to it later">Flag</button>`:""}
@@ -955,6 +978,13 @@ function renderPart(pi){
   $("#parts").innerHTML = name==="reading"
     ? `<div class="pane p passage"><p class="ptitle">${esc(p.title)}</p>${p.passage}</div><div class="pane q" id="qpane">${q}</div>`
     : `<div class="pane" id="qpane"><p class="ptitle">${esc(p.title)}</p>${q}</div>`;
+  prepareMatchingTables($("#qpane"));
+  $("#parts .passage")?.querySelectorAll("table").forEach(table=>{
+    if (table.parentElement.classList.contains("scroll")) return;
+    const scroll=document.createElement("div");
+    scroll.className="scroll";
+    table.before(scroll); scroll.append(table);
+  });
   if (S.practice) {
     $("#qpane").querySelectorAll(".practice-content input,.practice-content select").forEach(el => {
       if (el.type === "checkbox") el.checked = (A[el.dataset.multi.split(",")[0]] || "").includes(el.value);
@@ -963,6 +993,18 @@ function renderPart(pi){
     });
   }
   bindInputs(); markFlags();
+}
+function prepareMatchingTables(root){
+  root.querySelectorAll(".match-option > input[type=radio]").forEach(input=>{
+    input.closest("table")?.classList.add("matching-choices");
+    const label=document.createElement("label");
+    label.className="matching-choice";
+    const letter=document.createElement("span");
+    letter.textContent=input.value;
+    letter.setAttribute("aria-hidden","true");
+    input.replaceWith(label);
+    label.append(input,letter);
+  });
 }
 const num = n => `<span class="num" data-num="${n}">${n}</span>`;
 function groupHtml(g, A){
@@ -1019,12 +1061,23 @@ function goQ(n){
   const name = S.section, it = IDX[name].find(i=>i.n===n);
   if (S.part?.[name] !== it.part) renderPart(it.part);
   curQ = n;
-  if (name==="reading" && matchMedia("(max-width:900px)").matches) setPane("q");
-  const field = $(`#qpane [data-n="${n}"]`);
-  const holder = [...document.querySelectorAll("#qpane [data-q]")].find(e => e.dataset.q.split(" ").includes(String(n)));
-  (holder || field)?.scrollIntoView({block:"center"});
-  if (field?.matches("input[type=text],select")) field.focus({preventScroll:true});
+  const narrow=matchMedia("(max-width:900px)").matches;
+  if (name==="reading" && narrow) setPane("q");
+  const pane=$("#qpane"), field=pane.querySelector(`[data-n="${n}"]`);
+  const holder=[...pane.querySelectorAll("[data-q]")].find(e=>e.dataset.q.split(" ").includes(String(n)));
+  const target=holder || field;
+  if (target) {
+    const at=target.getBoundingClientRect(), bounds=pane.getBoundingClientRect();
+    pane.scrollTop+=at.top-bounds.top-Math.max(12,(pane.clientHeight-at.height)/2);
+  }
+  if (!narrow && field?.matches("input[type=text],select")) field.focus({preventScroll:true});
   renderNav();
+  const strip=$("#nav .qs"), selected=strip.querySelector(".cur");
+  if (selected) {
+    const at=selected.getBoundingClientRect(), bounds=strip.getBoundingClientRect();
+    if (at.left<bounds.left) strip.scrollLeft+=at.left-bounds.left-4;
+    else if (at.right>bounds.right) strip.scrollLeft+=at.right-bounds.right+4;
+  }
 }
 function toggleFlag(){
   if (curQ==null) return;
@@ -1370,29 +1423,140 @@ async function startAttempt(t, first, last, preview){
   intro();
 }
 
-/* ---------- teacher login ---------- */
-let teacherOk = false;
-try { teacherOk = sessionStorage.getItem("emf_t") === "1"; } catch {}
+/* ---------- teacher workspace access ---------- */
+const LOCAL_TEACHER_KEY = "emf_teacher_password";
+const TEACHER_PASSWORD_ITERATIONS = 600000;
+function localTeacherCredential(){
+  const value=localStorage.getItem(LOCAL_TEACHER_KEY);
+  return value ? JSON.parse(value) : null;
+}
+function localTeacherSession(){
+  try { return localTeacherCredential()?.salt || "1"; } catch { return null; }
+}
+async function passwordVerifier(password, salt){
+  const encode=new TextEncoder();
+  const key=await crypto.subtle.importKey("raw",encode.encode(password),"PBKDF2",false,["deriveBits"]);
+  const bytes=Uint8Array.from(salt.match(/../g),hex=>parseInt(hex,16));
+  const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt:bytes,iterations:TEACHER_PASSWORD_ITERATIONS,hash:"SHA-256"},key,256);
+  return Array.from(new Uint8Array(bits),n=>n.toString(16).padStart(2,"0")).join("");
+}
+async function matchesLocalTeacherPassword(password,credential){
+  return credential ? await passwordVerifier(password,credential.salt)===credential.verifier : password===TEACHER_PASSWORD;
+}
+let teacherOk = hasTeacherSession();
+function hasTeacherSession(){
+  const saved=sessionValue("emf_t");
+  return !!saved && saved===(CLOUD_URL?"1":localTeacherSession());
+}
+function lockTeacher(){
+  teacherOk=false; teacherPw="";
+  sessionValue("emf_t",null); sessionValue("emf_pw",null);
+}
+addEventListener("storage",e=>{
+  if (!CLOUD_URL && e.key===LOCAL_TEACHER_KEY && teacherOk && !hasTeacherSession()) {
+    lockTeacher();
+    const hash=location.hash;
+    if (/^#(?:teacher(?:\/|$)|tests$|edit\/|reading-edit\/)/.test(hash)) route();
+  }
+});
 async function teacherGate(next){
+  const hash=location.hash;
+  if (!CLOUD_URL && !hasTeacherSession()) teacherOk=false;
   if (teacherOk && CLOUD_URL) {
     if (!Tests.list().length) loading("Loading the tests and students…");
-    const r = await Cloud.pull();
-    if (r === "ok" || r === "net") { if (r === "net") { Sync.err = "Could not reach the storage. You are seeing the copy kept in this browser."; Sync.show(); } return next(); }
-    teacherOk = false; try { sessionStorage.removeItem("emf_t"); sessionStorage.removeItem("emf_pw"); } catch {}
+    const r=await Cloud.pull();
+    if (location.hash!==hash) return;
+    if (r==="ok" || r==="net") { if (r==="net") { Sync.err="Could not reach the storage. You are seeing the copy kept in this browser."; Sync.show(); } return next(); }
+    lockTeacher();
   }
   if (teacherOk) return next();
-  app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">Teacher's room</p>
-    <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
-    <p class="err" id="err"></p><button class="pri" style="width:100%">Open</button></form>
-    ${CLOUD_URL ? "" : `<p class="note">Local workspace password <strong>teacher</strong></p>`}</div></div><div class="homefoot"><a href="#">Start page</a></div></div>`;
-  $("#f").addEventListener("submit", async e => { e.preventDefault();
-    if (CLOUD_URL) {
-      const b = $("#f button"); b.disabled = true; $("#err").textContent = "Checking…";
-      teacherPw = $("#pw").value; const r = await Cloud.pull(); b.disabled = false;
-      if (r !== "ok") { teacherPw = ""; $("#err").textContent = r === "password" ? "Wrong password." : r === "password not set" ? "The storage script has no password yet. Set TEACHER_PASSWORD in it and deploy a new version." : NET; return; }
-      teacherOk = true; try { sessionStorage.setItem("emf_t","1"); sessionStorage.setItem("emf_pw", teacherPw); } catch {} Sync.show(); return next();
-    }
-    if ($("#pw").value === TEACHER_PASSWORD) { teacherOk = true; try { sessionStorage.setItem("emf_t","1"); } catch {} next(); } else $("#err").textContent = "Wrong password."; });
+  app.innerHTML=`<main class="reading-library">${libraryHeader()}<div class="test-setup"><h1>Teacher workspace</h1>
+    <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required maxlength="256"></div>
+    <p class="err" id="err" role="alert"></p><button class="pri">Open</button></form>
+    ${!CLOUD_URL && localTeacherSession()==="1"?`<p class="note">Initial workspace password <strong>teacher</strong></p>`:""}</div></main>`;
+  const form=$("#f"), button=form.querySelector("button"), error=$("#err");
+  form.addEventListener("submit",async e=>{
+    e.preventDefault();
+    const password=$("#pw").value;
+    button.disabled=true; error.textContent="";
+    try {
+      if (CLOUD_URL) {
+        teacherPw=password;
+        const result=await Cloud.pull();
+        if (!form.isConnected) return;
+        if (result!=="ok") {
+          teacherPw="";
+          error.textContent=result==="password"?"Wrong password.":result==="password not set"?"Set the initial password in the shared storage script first.":NET;
+          return;
+        }
+        sessionValue("emf_pw",teacherPw);
+        sessionValue("emf_t","1");
+      } else {
+        const credential=localTeacherCredential();
+        const token=credential?.salt || "1";
+        const valid=await matchesLocalTeacherPassword(password,credential);
+        if (!form.isConnected) return;
+        if (!valid || token!==localTeacherSession()) { error.textContent="Wrong password."; return; }
+        sessionValue("emf_t",token);
+      }
+      teacherOk=true; Sync.show(); next();
+    } catch {
+      error.textContent="Could not check the password. Please try again.";
+    } finally { button.disabled=false; }
+  });
+}
+function teacherPasswordSettings(){
+  app.innerHTML=`<main class="reading-library">${libraryHeader(true)}<div class="test-setup">
+    <h1>Change password</h1><p>${CLOUD_URL?"The new password applies to the shared Teacher workspace.":"The new password applies to the Teacher workspace in this browser."}</p>
+    <form id="change-password"><div class="field"><label for="current-password">Current password</label>
+      <input id="current-password" type="password" autocomplete="current-password" required maxlength="256"></div>
+      <div class="field"><label for="new-password">New password</label><input id="new-password" type="password"
+        autocomplete="new-password" required minlength="8" maxlength="256" aria-describedby="password-help">
+        <p id="password-help" class="help">Use at least 8 characters.</p></div>
+      <div class="field"><label for="confirm-password">Confirm new password</label>
+        <input id="confirm-password" type="password" autocomplete="new-password" required maxlength="256"></div>
+      <label class="show-passwords"><input type="checkbox" id="show-passwords"> Show passwords</label>
+      <p class="err" id="password-error" role="alert"></p><p id="password-success" role="status" class="ok"></p>
+      <button class="pri" type="submit">Save password</button></form></div></main>`;
+  const form=$("#change-password"), button=form.querySelector("button");
+  const fields=[...form.querySelectorAll('input[type="password"]')];
+  const error=$("#password-error"), success=$("#password-success");
+  const reveal=$("#show-passwords");
+  reveal.addEventListener("change",()=>fields.forEach(field=>field.type=reveal.checked?"text":"password"));
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const [current, replacement, repeat]=fields.map(input=>input.value);
+    error.textContent=success.textContent="";
+    if (replacement!==repeat) { error.textContent="The new passwords do not match."; fields[2].focus(); return; }
+    if (current===replacement) { error.textContent="Choose a password different from your current password."; fields[1].focus(); return; }
+    button.disabled=true;
+    try {
+      if (CLOUD_URL) {
+        await api("changeTeacherPassword",{currentPassword:current,newPassword:replacement},true);
+        teacherPw=replacement;
+        sessionValue("emf_pw",teacherPw);
+      } else {
+        const credential=localTeacherCredential();
+        const token=credential?.salt || "1";
+        if (!await matchesLocalTeacherPassword(current,credential)) {
+          error.textContent="The current password is incorrect."; fields[0].focus(); return;
+        }
+        const salt=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,"0")).join("");
+        const verifier=await passwordVerifier(replacement,salt);
+        if (token!==localTeacherSession()) {
+          error.textContent="The password changed in another tab. Sign in again."; return;
+        }
+        localStorage.setItem(LOCAL_TEACHER_KEY,JSON.stringify({salt,verifier}));
+        sessionValue("emf_t",salt);
+      }
+      form.reset();
+      fields.forEach(field=>field.type="password");
+      success.textContent="Password updated.";
+    } catch (e) {
+      error.textContent=e.code==="current password"?"The current password is incorrect.":e.code==="unknown action"?
+        "Update the shared storage script to enable password changes.":"Could not save the password. Please try again.";
+    } finally { button.disabled=false; }
+  });
 }
 const tHead = () => libraryHeader(true);
 
@@ -1557,6 +1721,7 @@ function fragmentEditor(path, html){
     span.textContent=node.data; node.replaceWith(span);
   });
   el.content.querySelectorAll("input,select").forEach(input=>input.disabled=true);
+  prepareMatchingTables(el.content);
   return `<div class="formatted-edit practice-content" data-fragment="${esc(path)}">${el.innerHTML}</div>`;
 }
 function bindFragments(root){
