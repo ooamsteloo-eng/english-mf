@@ -49,6 +49,8 @@ a{color:var(--blue)}
 .top .logo{font-size:22px}
 .top .logo i{color:#7ea6ff}
 .top .who{opacity:.8;font-size:14px;flex:1 1 140px}
+.top .logo{cursor:pointer}
+.top .exitb{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55);min-height:32px;padding:2px 12px}
 .timer{font-weight:800;font-variant-numeric:tabular-nums;font-size:18px;background:#ffffff1a;border-radius:8px;padding:4px 12px}
 .timer.low{background:#d4211a}
 .secbar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -405,12 +407,358 @@ function runtime(t){
 function setTest(t){ T = runtime(t); IDX = {listening: indexSection(T.listening), reading: indexSection(T.reading)}; loadTracks(); }
 async function useTest(t){ await loadMedia(t); setTest(t); }
 
+/* ---------- import from a PDF ----------
+   Runs in the teacher's browser on her own files. Pages with a text layer are read directly;
+   scanned pages are recognised with OCR. The result is a draft test to check in the editor. */
+const PDFJS_V = "4.10.38";
+let pdfjsLib = null, impPdf = null, impFile = "", impPage = 1, keyPdf = null, keyFile = "", impMp3 = [];
+async function getPdfjs(){
+  if (!pdfjsLib && window.pdfjsLib?.getDocument) pdfjsLib = window.pdfjsLib;
+  if (!pdfjsLib) {
+    pdfjsLib = await import(`https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/build/pdf.min.mjs`);
+    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_V}/build/pdf.worker.min.mjs`;
+  }
+  return pdfjsLib;
+}
+async function openPdf(f, old){
+  const lib = await getPdfjs();
+  if (old) { try { await old.destroy(); } catch {} }
+  return lib.getDocument({data: new Uint8Array(await f.arrayBuffer())}).promise;
+}
+let ocrWorker = null;
+async function getOcr(){
+  if (!ocrWorker) { const T5 = window.Tesseract?.createWorker ? window.Tesseract : (await import("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js")).default; ocrWorker = await T5.createWorker("eng"); }
+  return ocrWorker;
+}
+let pvRender = null;
+async function renderPage(doc, n, canvas, scale){
+  const page = await doc.getPage(n), vp = page.getViewport({scale});
+  canvas.width = Math.floor(vp.width); canvas.height = Math.floor(vp.height);
+  const task = page.render({canvasContext: canvas.getContext("2d"), viewport: vp});
+  if (canvas.id === "pc") { try { pvRender?.cancel(); } catch {} pvRender = task; }
+  await task.promise;
+  return page;
+}
+async function pageText(doc, n, useOcr){
+  const page = await doc.getPage(n), tc = await page.getTextContent(), rows = [];
+  for (const it of tc.items) { if (!it.str) continue; const y = Math.round(it.transform[5] / 3), x = it.transform[4];
+    let r = rows.find(r => Math.abs(r.y - y) <= 1); if (!r) rows.push(r = {y, parts:[]}); r.parts.push({x, s:it.str}); }
+  rows.sort((a, b) => b.y - a.y);
+  const text = rows.map(r => r.parts.sort((a, b) => a.x - b.x).map(p => p.s).join(" ").replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+  if (text.replace(/\s/g, "").length > 80 || !useOcr) return {text, ocr:false};
+  const c = document.createElement("canvas"); await renderPage(doc, n, c, 3);
+  const w = await getOcr(), r = await w.recognize(c);
+  return {text: r.data.text, ocr:true};
+}
+const parseRange = (s, max) => { const out = [];
+  String(s||"").split(/[,;]/).forEach(part => { const m = part.trim().match(/^(\d+)\s*(?:[-–—]\s*(\d+))?$/); if (!m) return;
+    const a = +m[1], b = +(m[2] || m[1]); for (let i = Math.min(a, b); i <= Math.max(a, b) && i <= max; i++) if (i >= 1 && !out.includes(i)) out.push(i); });
+  return out; };
+// the number of a test in a file name: "Test2 Part1.mp3", "ielts_19_test_3_keys.pdf"
+const testNoIn = name => { const m = String(name || "").match(/test[\s_-]*(\d{1,2})/i); return m ? +m[1] : null; };
+const partNoIn = name => { const m = String(name || "").match(/(?:part|section)[\s_-]*(\d)/i); return m ? +m[1] : null; };
+function pickMp3(files, testNo){
+  const named = files.filter(f => testNoIn(f.name) != null);
+  const use = named.length && files.some(f => testNoIn(f.name) !== testNoIn(files[0].name)) ? files.filter(f => testNoIn(f.name) === testNo) : files;
+  return use.slice().sort((a, b) => (partNoIn(a.name) ?? 99) - (partNoIn(b.name) ?? 99) || a.name.localeCompare(b.name, undefined, {numeric:true}));
+}
+
+function importPage(){
+  app.innerHTML = `<div class="tpage">${tHead("t")}
+    <h1>Make a test from a PDF</h1>
+    <p class="note">Choose the PDF of a book or a test. The site reads the pages you name, finds the passages, questions and answers, and makes a draft test. Then check the draft in the editor. Nothing leaves this computer.</p>
+    <div class="ecard"><div class="field"><label>PDF with the test</label><label class="btnlike ghost" style="justify-self:start"><input type="file" accept="application/pdf,.pdf" id="pdf" hidden>Choose PDF</label><span class="note" id="pdfname"></span></div>
+      <div id="pv" class="hidden"><div class="row" style="margin:0 0 8px;align-items:center"><button class="mini ghost" id="pp" type="button">‹</button><span>Page <input type="number" id="pn" min="1" value="1" style="width:5em"> of <span id="pmax">0</span></span><button class="mini ghost" id="pnx" type="button">›</button></div>
+        <canvas id="pc" style="max-width:100%;border:1px solid var(--line);border-radius:8px;background:#fff"></canvas>
+        <p class="help">Use this to find the page numbers of the PDF file. They can differ from the numbers printed in the book.</p></div></div>
+    <div class="ecard"><div class="field"><label for="tp">PDF pages of the test (Listening, Reading and Writing)</label><input type="text" id="tp" placeholder="for example 11-33"></div>
+      <div class="field"><label>Answer keys in a separate PDF (optional)</label><label class="btnlike ghost" style="justify-self:start"><input type="file" accept="application/pdf,.pdf" id="kpdf" hidden>Choose answer key PDF</label><span class="note" id="kname">None chosen. The answer keys are then read from the pages below in the test PDF.</span><button class="mini ghost hidden" id="kx" type="button" style="justify-self:start">Remove the answer key PDF</button></div>
+      <div class="field"><label for="kp" id="kpl">PDF pages with the answer keys</label><input type="text" id="kp" placeholder="for example 121-122"></div>
+      <div class="field"><label for="kt">Number of this test in the book</label><input type="number" id="kt" min="1" max="20" value="1"></div>
+      <div class="field"><label>Listening recordings (MP3)</label><label class="btnlike ghost" style="justify-self:start"><input type="file" accept="audio/*,.mp3" id="imp3" multiple hidden>Choose MP3 files</label><span class="note" id="mp3n">None chosen</span>
+        <p class="help">You can choose all the recordings of the book at once. Files named like “Test2 Part1.mp3” are matched to the test and put in order of the parts.</p></div>
+      <div class="row"><button class="pri" id="read" disabled>Read the pages</button></div>
+      <p class="note" id="prog"></p></div>
+    <div id="step2" class="hidden"><div class="ecard"><h3>Text that was found</h3>
+      <p class="help">You can correct mistakes here before the test is made. The lines “PART 1”, “READING PASSAGE 1”, “WRITING TASK 1”, “Questions 1–5” and “TEST 1” help the site split the text, so keep them.</p>
+      <div class="field"><label for="tt1">Test pages</label><textarea id="tt1" rows="14"></textarea></div>
+      <div class="field"><label for="tt2">Answer keys</label><textarea id="tt2" rows="8"></textarea></div>
+      <div class="field"><label for="tname">Name of the new test</label><input type="text" id="tname"></div>
+      <div class="row"><button class="pri" id="build">Make the draft test</button></div><p class="err" id="berr"></p></div></div></div>`;
+  const testNo = () => +$("#kt").value || 1;
+  const showMp3 = () => { if (!impMp3.length) { $("#mp3n").textContent = "None chosen"; return; }
+    const use = pickMp3(impMp3, testNo());
+    $("#mp3n").textContent = use.length === impMp3.length ? use.map(f => f.name).join(", ") : `${use.length} of ${impMp3.length} files are for Test ${testNo()}: ${use.map(f => f.name).join(", ") || "none"}`; };
+  const showFiles = () => {
+    $("#pdfname").textContent = impPdf ? `${impFile}, ${impPdf.numPages} pages` : "No file chosen";
+    $("#pv").classList.toggle("hidden", !impPdf); $("#pmax").textContent = impPdf?.numPages || 0;
+    $("#read").disabled = !impPdf;
+    $("#kname").textContent = keyPdf ? `${keyFile}, ${keyPdf.numPages} pages` : "None chosen. The answer keys are then read from the pages below in the test PDF.";
+    $("#kx").classList.toggle("hidden", !keyPdf);
+    $("#kpl").textContent = keyPdf ? "Pages of the answer key PDF to read (empty means all)" : "PDF pages with the answer keys";
+    showMp3();
+  };
+  const show = async () => { if (!impPdf) return; impPage = Math.min(Math.max(1, impPage), impPdf.numPages); $("#pn").value = impPage; try { await renderPage(impPdf, impPage, $("#pc"), 1.2); } catch {} };
+  showFiles(); show();
+  $("#pdf").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    $("#pdfname").textContent = "Opening…";
+    try { const old = impPdf; impPdf = null; impPdf = await openPdf(f, old); impFile = f.name; impPage = 1;
+      const n = testNoIn(f.name); if (n) $("#kt").value = n; }
+    catch { impPdf = null; showFiles(); $("#pdfname").textContent = "This file could not be opened as a PDF."; return; }
+    showFiles(); show();
+  });
+  $("#kpdf").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    $("#kname").textContent = "Opening…";
+    try { const old = keyPdf; keyPdf = null; keyPdf = await openPdf(f, old); keyFile = f.name;
+      // "Test 2 answer key …" on the first pages, or "test_2" in the file name, gives the number of the test
+      let n = null; for (let i = 1; i <= Math.min(2, keyPdf.numPages) && n == null; i++) { const m = (await pageText(keyPdf, i, false)).text.match(/\bTest\s+(\d{1,2})\s+answer key/i); if (m) n = +m[1]; }
+      n ??= testNoIn(f.name); if (n) { $("#kt").value = n; showMp3(); }
+      $("#kp").value = ""; }
+    catch { keyPdf = null; showFiles(); $("#kname").textContent = "This file could not be opened as a PDF."; return; }
+    showFiles();
+  });
+  $("#kt").addEventListener("input", showMp3);
+  $("#kx").addEventListener("click", async () => { try { await keyPdf?.destroy(); } catch {} keyPdf = null; keyFile = ""; showFiles(); });
+  $("#pp").addEventListener("click", () => { impPage--; show(); }); $("#pnx").addEventListener("click", () => { impPage++; show(); });
+  $("#pn").addEventListener("change", e => { impPage = +e.target.value || 1; show(); });
+  $("#imp3").addEventListener("change", e => { impMp3 = [...e.target.files]; e.target.value = ""; showMp3(); });
+  $("#read").addEventListener("click", async () => {
+    const tp = parseRange($("#tp").value, impPdf.numPages);
+    const kdoc = keyPdf || impPdf, kp = keyPdf && !$("#kp").value.trim() ? Array.from({length: keyPdf.numPages}, (_, i) => i + 1) : parseRange($("#kp").value, kdoc.numPages);
+    if (!tp.length) { $("#prog").textContent = "Enter the pages of the test, for example 11-33."; return; }
+    $("#read").disabled = true; let ocrPages = 0;
+    const readAll = async (doc, list, label) => { const out = [];
+      for (let i = 0; i < list.length; i++) { $("#prog").textContent = `Reading ${label}: page ${i+1} of ${list.length}${ocrPages ? " (recognising scanned pages takes a while)" : ""}…`;
+        try { const r = await pageText(doc, list[i], true); if (r.ocr) ocrPages++; out.push(r.text); } catch { out.push(""); } }
+      return out.join("\n"); };
+    try {
+      $("#tt1").value = await readAll(impPdf, tp, "test pages");
+      $("#tt2").value = kp.length ? await readAll(kdoc, kp, "answer keys") : "";
+      const kn = [...new Set([...$("#tt2").value.matchAll(/^\s*Test\s+(\d{1,2})\s+answer key/gim)].map(m => +m[1]))];
+      const keyWarn = kn.length && !kn.includes(testNo()) ? ` The answer keys are for Test ${kn.join(", ")}, not Test ${testNo()}, so no answers will be filled in. Choose the right answer key PDF or change the number of the test.` : "";
+      $("#prog").textContent = `Done. ${ocrPages ? ocrPages + " scanned page" + (ocrPages > 1 ? "s were" : " was") + " recognised, so please look through the text for mistakes." : "The text was taken from the PDF."}${keyWarn}`;
+      $("#tname").value = impFile.replace(/\.pdf$/i, "").replace(/[_]+/g, " ").trim() + ", Test " + testNo();
+      $("#step2").classList.remove("hidden");
+    } catch { $("#prog").textContent = "The pages could not be read. Check the internet connection and try again."; }
+    $("#read").disabled = false;
+  });
+  $("#build").addEventListener("click", async () => {
+    const t = buildFromText($("#tt1").value, $("#tt2").value, testNo());
+    if (!t) { $("#berr").textContent = "No questions were found. Check that the text has lines like “Questions 1–5”."; return; }
+    t.title = $("#tname").value.trim() || "Imported test";
+    for (const f of pickMp3(impMp3, testNo())) { const id = newId("m_"); await Media.put(id, f); t.listening.audio.push(id); t.listening.audioNames.push(f.name); }
+    compile(t);
+    if (!Tests.put(t)) { $("#berr").textContent = "The browser has no room left for this test."; return; }
+    location.hash = "edit/" + t.id;
+  });
+}
+
+/* ---------- turning book text into a draft test ---------- */
+const ROMAN = ["i","ii","iii","iv","v","vi","vii","viii","ix","x","xi","xii","xiii","xiv","xv"];
+// Answer keys "with extra explanations": "12 The correct answer is ‘river’ or ‘a river’: …", "21 and 22 The correct answers are B and D: …"
+function parseKeyExplained(t){
+  t = t.replace(/\r/g, "").replace(/corr\s+ect/gi, "correct").replace(/[‘’]/g, m => m === "‘" ? "\u2018" : "\u2019");
+  const lines = t.split("\n"), out = {listening:{}, reading:{}};
+  let sec = "listening", seenL = false;
+  const re = /^\s*(\d{1,2})(?:\s*(?:and|&|,|[-–])\s*(\d{1,2}))?\s+The\s+correct\s+answers?\s+(?:is|are)\s+(.*)$/i;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i].trim();
+    if (/^listening$/i.test(l)) { sec = "listening"; seenL = true; continue; }
+    if (/^reading(\s+passage\s+1)?$/i.test(l)) { sec = "reading"; continue; }
+    const m = l.match(re); if (!m) continue;
+    let rest = m[3]; for (let k = 1; k <= 2 && !/[:]/.test(rest.replace(/\u2018[^\u2019]*\u2019/g, "")) && i + k < lines.length; k++) rest += " " + lines[i + k].trim();
+    let ans;
+    const quoted = rest.match(/^((?:\u2018[^\u2019]*\u2019\s*(?:,|or|\/)?\s*)+)/);
+    if (quoted) ans = [...quoted[1].matchAll(/\u2018([^\u2019]*)\u2019/g)].map(x => x[1].trim()).filter(Boolean).join(" / ");
+    else ans = rest.split(":")[0].replace(/[.;]\s*$/, "").trim();
+    if (!ans) continue;
+    const a = +m[1], b = m[2] ? +m[2] : null;
+    // a new "1" after question 40 starts the Reading answers when there is no heading
+    if (sec === "listening" && a <= 13 && Object.keys(out.listening).some(n => +n >= 30)) sec = "reading";
+    if (out[sec][a] == null) out[sec][a] = ans;
+    if (b && out[sec][b] == null) out[sec][b] = ans;
+  }
+  return out;
+}
+function parseKey(text, testNo){
+  let t = String(text || "");
+  if ((t.match(/correct\s+answers?\s+(?:is|are)/gi) || []).length >= 5) {
+    // keep only this test when the file has several
+    const heads = [...t.matchAll(/^\s*Test\s+(\d{1,2})\s+answer key/gim)], mine = heads.find(m => +m[1] === testNo);
+    if (mine) { const next = heads.find(m => m.index > mine.index && +m[1] !== testNo); t = t.slice(mine.index, next ? next.index : undefined); }
+    else if (heads.length) return {listening:{}, reading:{}}; // these keys are for another test
+    return parseKeyExplained(t);
+  }
+  const starts = [...t.matchAll(/\bTEST\s+(\d+)\b/gi)];
+  const mine = starts.filter(m => +m[1] === testNo);
+  if (mine.length) { const a = mine[0].index, next = starts.find(m => m.index > a && +m[1] !== testNo); t = t.slice(a, next ? next.index : undefined); }
+  const rIdx = t.search(/\bREADING\b/i);
+  const parts = {listening: rIdx > 0 ? t.slice(0, rIdx) : t, reading: rIdx > 0 ? t.slice(rIdx) : ""};
+  const out = {listening:{}, reading:{}};
+  for (const [sec, txt] of Object.entries(parts)) {
+    for (let line of txt.split("\n")) {
+      line = line.replace(/\s+/g, " ").trim();
+      if (!line || /^(section|part|questions?|if you score|listening|reading|test)\b/i.test(line) && !/^\d/.test(line)) continue;
+      const re = /(?:^|\s)(\d{1,2})(?:\s*(?:&|and|,)\s*(\d{1,2}))?[.)]?\s+(?=\S)/g; const marks = []; let m;
+      while ((m = re.exec(line))) { const n = +m[1], prev = marks[marks.length-1];
+        // a number right after another one is part of that answer ("2 19 May"), not a new answer
+        if (n >= 1 && n <= 40 && !(prev && !line.slice(prev.end, m.index).trim())) marks.push({n, n2: m[2] ? +m[2] : null, at: m.index, end: re.lastIndex}); }
+      marks.forEach((mk, i) => { const ans = line.slice(mk.end, i + 1 < marks.length ? marks[i+1].at : undefined).trim(); if (!ans) return;
+        if (out[sec][mk.n] == null) out[sec][mk.n] = ans; if (mk.n2 && out[sec][mk.n2] == null) out[sec][mk.n2] = ans; });
+    }
+  }
+  return out;
+}
+function keyAlternatives(a){
+  const alts = [];
+  String(a || "").split(/\s+OR\s+|\s*\/\s*/i).map(x => x.trim()).filter(Boolean).forEach(x => {
+    if (/\(.+?\)/.test(x)) { alts.push(x.replace(/\s*\(.+?\)\s*/g, " ").replace(/\s+/g, " ").trim()); alts.push(x.replace(/[()]/g, "").replace(/\s+/g, " ").trim()); }
+    else alts.push(x);
+  });
+  return [...new Set(alts.filter(Boolean))];
+}
+function guessType(inst){
+  const s = inst.replace(/\s+/g, " ");
+  if (/\bYES\b[\s\S]{0,90}\bNO\b[\s\S]{0,90}NOT GIVEN/.test(s)) return "ynng";
+  if (/\bTRUE\b[\s\S]{0,90}\bFALSE\b[\s\S]{0,90}NOT GIVEN/.test(s)) return "tfng";
+  if (/Choose\s+(TWO|THREE|FOUR|FIVE)\s+(letters|answers)/i.test(s)) return "multi";
+  if (/list of headings|which paragraph|match each|matching|from the box|from the list|letters?,?\s*A\s*[-–]\s*[E-Z]\b|correct letter,?\s*A\s*[-–]\s*[E-Z]\b/i.test(s)) return "match";
+  if (/Choose the correct letter|correct answer,?\s*A/i.test(s)) return "mcq";
+  return "gap";
+}
+function splitGroups(text){
+  const lines = text.split("\n"), heads = [];
+  lines.forEach((l, i) => { const m = l.match(/^\s*Questions?\s+(\d{1,2})(?:\s*(?:[-–—]|and|to)\s*(\d{1,2}))?\b[\s.:]*/i); if (m) heads.push({i, from:+m[1], to:+(m[2] || m[1]), rest: l.slice(m[0].length).trim()}); });
+  // "SECTION 1 Questions 1–10" only frames the smaller groups inside it
+  for (let k = heads.length - 2; k >= 0; k--) if ((heads[k+1].from === heads[k].from && heads[k+1].to === heads[k].to && !lines.slice(heads[k].i + 1, heads[k+1].i).join("").trim() && !heads[k].rest) || (heads[k+1].from >= heads[k].from && heads[k+1].from <= heads[k].to && heads[k].to > heads[k].from && (heads[k+1].to < heads[k].to || heads[k+1].from > heads[k].from))) heads.splice(k, 1);
+  return heads.map((h, k) => ({from:h.from, to:h.to, lines: [h.rest, ...lines.slice(h.i + 1, k + 1 < heads.length ? heads[k+1].i : undefined)].filter((x, j) => j || x)}));
+}
+function makeGroup(gr, key){
+  const body = gr.lines, inRange = n => n >= gr.from && n <= gr.to;
+  const gapIn = l => { const m = l.match(/(?:^|\s)\(?(\d{1,2})\)?\s*[.…_]{3,}|[.…_]{3,}\s*\(?(\d{1,2})\)?/); return m && inRange(+(m[1] || m[2])); };
+  const firstItem = body.findIndex(l => { const m = l.match(/^\s*(\d{1,2})\b/); return (m && inRange(+m[1])) || gapIn(l); });
+  const firstOpt = body.findIndex(l => l.length < 90 && /^\s*[A-H][\s.)]+\S/.test(l));
+  let instEnd = firstItem >= 0 ? firstItem : firstOpt >= 0 ? firstOpt : Math.min(body.length, 4);
+  const lastRule = body.slice(0, instEnd).reduce((a, l, i) => /\b(write|choose|answer|complete|label|match|NO MORE THAN|ONE WORD|NUMBER|letters?|statements?)\b/i.test(l) ? i : a, -1);
+  if (lastRule >= 0 && (firstItem < 0 || guessType(body.slice(0, instEnd).join(" ")) === "gap")) instEnd = lastRule + 1;
+  const inst = body.slice(0, instEnd).join(" ").replace(/\s+/g, " ").trim();
+  const type = guessType(inst), g = newGroup(type);
+  g.instructions = inst.slice(0, 400) || g.instructions;
+  const rest = body.slice(instEnd);
+  const answerOf = n => key[n] != null ? String(key[n]).trim() : "";
+  const items = []; let cur = null;
+  rest.forEach(l => { const m = l.match(/^\s*(\d{1,2})[\s.)]+(.*)$/);
+    if (m && inRange(+m[1])) { cur = {n:+m[1], text:m[2].trim(), extra:[]}; items.push(cur); } else if (cur) cur.extra.push(l.trim()); });
+  const optLine = l => l.length < 90 ? l.match(/^\s*([A-H]|[ivx]{1,5})[\s.)]+(.+)$/) : null;
+  if (type === "tfng" || type === "ynng") {
+    g.questions = items.map(it => { const a = answerOf(it.n).toUpperCase().replace(/^T$/, type==="tfng"?"TRUE":"YES").replace(/^F$/, "FALSE").replace(/^NG$/, "NOT GIVEN").replace(/^Y$/, "YES").replace(/^N$/, "NO");
+      return {q: [it.text, ...it.extra].join(" ").trim(), answer: g.type==="tfng" ? (["TRUE","FALSE","NOT GIVEN"].includes(a) ? a : "") : (["YES","NO","NOT GIVEN"].includes(a) ? a : "")}; });
+  } else if (type === "mcq") {
+    g.questions = items.map(it => { const opts = [], qx = [it.text];
+      it.extra.forEach(l => { if (!l.trim()) return; const want = String.fromCharCode(65 + opts.length), o = l.match(new RegExp("^\\s*" + want + "(?:[\\s.)]+|(?=[a-z]))(.+)$"));
+        if (o) opts.push(o[1].trim()); else if (opts.length) opts[opts.length-1] += " " + l.trim(); else qx.push(l.trim()); });
+      const a = answerOf(it.n).toUpperCase().match(/^[A-F]/); return {q: qx.join(" ").trim(), options: opts, answer: a && a[0].charCodeAt(0)-65 < opts.length ? a[0] : ""}; });
+  } else if (type === "multi") {
+    const opts = [], qx = [];
+    rest.forEach(l => { const o = l.match(/^\s*([A-H])[\s.)]+(.+)$/); if (o) opts.push(o[2].trim()); else if (!opts.length && !/^\s*\d/.test(l)) qx.push(l.trim()); });
+    g.q = qx.join(" ").trim() || inst; g.options = opts;
+    const letters_ = new Set(); for (let n = gr.from; n <= gr.to; n++) (answerOf(n).toUpperCase().match(/\b[A-H]\b/g) || []).forEach(x => letters_.add(x));
+    g.answers = [...letters_].filter(x => x.charCodeAt(0)-65 < opts.length).sort().slice(0, gr.to - gr.from + 1);
+  } else if (type === "match") {
+    const opts = [], roman = [];
+    [...gr.lines].forEach(l => { const o = optLine(l); if (o && !/^\s*\d/.test(l)) { opts.push(o[2].trim()); roman.push(o[1].toLowerCase()); } });
+    const span = inst.match(/\b([A-H])\s*[-–]\s*([A-H])\b/);
+    if (!opts.length && span) for (let c = span[1].charCodeAt(0); c <= span[2].charCodeAt(0); c++) { opts.push((/paragraph/i.test(inst) ? "Paragraph " : "") + String.fromCharCode(c)); roman.push(String.fromCharCode(c + 32)); }
+    g.options = opts;
+    g.questions = items.map(it => { let a = answerOf(it.n).trim().toLowerCase().split(/\s/)[0] || "";
+      let idx = roman.indexOf(a); if (idx < 0 && /^[a-h]$/.test(a)) idx = a.charCodeAt(0) - 97;
+      return {q: [it.text, ...it.extra].join(" ").trim(), answer: idx >= 0 && idx < opts.length ? L(idx) : ""}; });
+  } else {
+    let src = rest.join("\n");
+    let found = 0;
+    src = src.replace(/(?:\(?(\d{1,2})\)?\s*[.…_]{3,}[.…_ ]*|[.…_]{3,}[.…_ ]*\(?(\d{1,2})\)?)/g, (m, a, b) => { const n = +(a || b); if (!inRange(n)) return m; found++; return " [" + keyAlternatives(answerOf(n)).join("/") + "] "; });
+    if (!found) src = src.split("\n").map(l => { const m = l.match(/^\s*(\d{1,2})[\s.)]+(.*)$/); return m && inRange(+m[1]) ? `${m[2].trim()} [${keyAlternatives(answerOf(+m[1])).join("/")}]` : l; }).join("\n");
+    g.src = src.replace(/[ \t]+/g, " ").replace(/ ?\n ?/g, "\n").trim();
+  }
+  return g;
+}
+// book pages break a paragraph into many lines: a full line runs on, a short line ends the paragraph
+function joinLines(txt){
+  const ls = String(txt).split("\n").map(l => l.trim()), paras = []; let cur = "";
+  ls.forEach(l => {
+    if (!l) { if (cur) paras.push(cur); cur = ""; return; }
+    cur = !cur ? l : /[a-z]-$/.test(cur) && /^[a-z]/.test(l) ? cur.slice(0, -1) + l : cur + " " + l;
+    if (l.length < 55) { paras.push(cur); cur = ""; }
+  });
+  if (cur) paras.push(cur);
+  return paras.join("\n\n");
+}
+function buildFromText(testText, keyText, testNo){
+  const text = String(testText || "").replace(/\r/g, "").replace(/^[ \t]*(LISTENING|READING|WRITING|SPEAKING)[ \t]*$/gm, ""), key = parseKey(keyText, testNo);
+  const t = blankTest(); t.listening.parts = []; t.reading.parts = [];
+  const find = re => { const m = re.exec(text); return m ? m.index : -1; };
+  const rStart = find(/^[ \t]*READING\s+PASSAGE\s+1\b/m), wStart = find(/^[ \t]*WRITING\s+TASK\s+1\b/m), sStart = find(/^[ \t]*SPEAKING\b/m);
+  const lEnd = rStart >= 0 ? rStart : (wStart >= 0 ? wStart : text.length);
+  const listenTxt = text.slice(0, lEnd), readTxt = rStart >= 0 ? text.slice(rStart, wStart > rStart ? wStart : undefined) : "";
+  const writeTxt = wStart >= 0 ? text.slice(wStart, sStart > wStart ? sStart : undefined) : "";
+  // Listening: sections or parts
+  const lHeads = [...listenTxt.matchAll(/^[ \t]*(?:SECTION|PART)\s+([1-4])\b[ \t]*/gm)];
+  const lChunks = lHeads.length ? lHeads.map((m, i) => ({title:"Part " + m[1], txt: listenTxt.slice(m.index + m[0].length, lHeads[i+1]?.index)})) : [{title:"Part 1", txt: listenTxt}];
+  lChunks.forEach(c => { const p = {title:c.title, groups: splitGroups(c.txt).map(gr => makeGroup(gr, key.listening))}; t.listening.parts.push(p); });
+  // Reading: passages
+  const rHeads = [...readTxt.matchAll(/^[ \t]*READING\s+PASSAGE\s+([1-3])\b[ \t]*/gm)];
+  rHeads.forEach((m, i) => {
+    const chunk = readTxt.slice(m.index + m[0].length, rHeads[i+1]?.index), groups = splitGroups(chunk);
+    const lines = chunk.split("\n"); let passage;
+    if (groups.length) {
+      // the passage is the longest stretch of text that is not inside a question group
+      const firstHead = lines.findIndex(l => /^\s*Questions?\s+\d/i.test(l));
+      const before = lines.slice(0, firstHead);
+      const last = groups[groups.length-1];
+      passage = before.join("\n");
+      // the passage can also come after the questions: take the long text after the last question of a group
+      groups.forEach(gr => {
+        const inR = l => { const m = l.match(/^\s*(\d{1,2})\b/); return m && +m[1] >= gr.from && +m[1] <= gr.to; };
+        let last = -1; gr.lines.forEach((l, k) => { if (inR(l)) last = k; });
+        // options A, B, C… right after the last question still belong to it
+        for (let want = 65, k = last + 1; last >= 0 && k < gr.lines.length; k++) {
+          const l = gr.lines[k].trim(), isOpt = s => new RegExp("^" + String.fromCharCode(want) + "(?:[\\s.)]+|(?=[a-z]))\\S").test(s);
+          if (!l) continue;
+          if (isOpt(l)) { last = k; want++; continue; }
+          const nx = (gr.lines.slice(k + 1).find(x => x.trim()) || "").trim();
+          if (want > 65 && l.length < 70 && isOpt(nx)) { last = k; continue; }
+          break;
+        }
+        const after = gr.lines.slice(last + 1);
+        if (last >= 0 && after.join(" ").replace(/\s/g, "").length > 200) { passage = (passage.trim() ? passage + "\n\n" : "") + after.join("\n"); gr.lines = gr.lines.slice(0, last + 1); }
+      });
+    } else passage = chunk;
+    passage = passage.replace(/^\s*You should spend about[\s\S]*?\b(?:below|following)\b[.:]?/i, "");
+    const ptext = joinLines(passage);
+    const titleLine = ptext.split("\n").find(l => l.trim()) || "";
+    t.reading.parts.push({title:"Passage " + m[1], ptext: titleLine && titleLine.length < 80 && !/[.!?]$/.test(titleLine) ? ptext.replace(titleLine, "# " + titleLine) : ptext,
+      groups: groups.map(gr => makeGroup(gr, key.reading))});
+  });
+  if (!t.reading.parts.length && readTxt) t.reading.parts.push({title:"Passage 1", ptext: readTxt, groups: []});
+  // Writing
+  const wHeads = [...writeTxt.matchAll(/^[ \t]*WRITING\s+TASK\s+([12])\b[ \t]*/gm)];
+  wHeads.forEach((m, i) => { const k = +m[1] - 1; if (!t.writing.tasks[k]) return;
+    t.writing.tasks[k].ptext = writeTxt.slice(m.index + m[0].length, wHeads[i+1]?.index).split("\n").map(l => l.trim()).filter(l => !/^You should spend about/i.test(l)).join("\n").replace(/\n{3,}/g, "\n\n").trim(); });
+  if (!t.listening.parts.length) t.listening.parts.push({title:"Part 1", groups: []});
+  if (!t.reading.parts.length) t.reading.parts.push({title:"Passage 1", ptext:"", groups: []});
+  compile(t);
+  return indexSection(t.listening).length + indexSection(t.reading).length ? t : null;
+}
+
 /* ---------- routing ---------- */
 async function route(){
   clearInterval(tick); stopProtect(); closeModal();
   const h = location.hash.slice(1);
   if (h === "teacher") return teacherGate(teacher);
   if (h === "tests") return teacherGate(testsPage);
+  if (h === "import") return teacherGate(importPage);
   if (h.startsWith("edit/")) return teacherGate(() => editor(decodeURIComponent(h.slice(5))));
   if (h === "result") return resultLookup();
   const id = Cur.get(), rec = id && Store.get(id), t = rec && Tests.get(rec.testId);
@@ -495,7 +843,32 @@ function resume(){
 /* ---------- exam shell ---------- */
 const ORDER = ["listening","reading","writing"];
 function topBar(withTimer=true){
-  return `<div class="top"><span class="logo">English <i>MF</i></span><span class="who">${S.preview ? "Preview" : esc(S.first)+" "+esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}</div>`;
+  return `<div class="top"><span class="logo" title="Start page">English <i>MF</i></span><span class="who">${S.preview ? "Preview" : esc(S.first)+" "+esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}<button class="exitb" id="exitb" type="button">Exit</button></div>`;
+}
+// Exit: back to the start page. Answers are kept; entering the same name and test again continues the attempt.
+// The section timer keeps running while the student is away, as in the real exam.
+document.addEventListener("click", e => { if (e.target.closest?.("#exitb, .top .logo")) exitExam(); });
+function leaveNow(){
+  clearInterval(tick); try { audio.pause(); } catch {} stopProtect(); closeModal();
+  if (S && S.status === "in-progress" && !S.preview) { (S.exits ||= []).push({t: now(), s: S.section}); save(); }
+  Cur.set(null); S = null;
+  if (location.hash) location.hash = ""; else home();
+}
+function exitExam(){
+  if (!S) return home();
+  if (S.preview) {
+    const tid = S.testId;
+    modal(`<h2>Leave the preview?</h2><p>This try is not saved.</p><div class="row"><button class="pri" id="mYes">Back to the editor</button><button id="mNo">Stay</button></div>`);
+    $("#mYes").addEventListener("click", () => { clearInterval(tick); try { audio.pause(); } catch {} stopProtect(); closeModal(); Store.del(S.id); Cur.set(null); S = null; location.hash = "edit/" + tid; });
+    $("#mNo").addEventListener("click", closeModal); return;
+  }
+  if (S.status !== "in-progress") return leaveNow();
+  const running = !!S.started?.[S.section];
+  modal(`<h2>Leave the test?</h2><p>Your answers are saved. To come back, enter the same name and choose the same test. You will continue from where you stopped.</p>
+    ${running ? `<p><b>The timer keeps running while you are away.</b> ${S.section === "listening" ? "The recording does not wait for you either." : ""}</p>` : `<p>The next section has not started yet, so no time is lost.</p>`}
+    <div class="row"><button class="pri" id="mYes">Leave the test</button><button id="mNo">Stay</button></div>`);
+  $("#mYes").addEventListener("click", leaveNow);
+  $("#mNo").addEventListener("click", closeModal);
 }
 function section(resumed){
   const name = S.section, title = INFO[name][0];
@@ -850,6 +1223,7 @@ function testsPage(){
   const list = Tests.list(), recs = Store.list().filter(r => !r.preview);
   app.innerHTML = `<div class="tpage">${tHead("t")}
     <div class="row" style="margin:0 0 16px"><a class="btnlike pri" href="#edit/new">New test</a>
+      <a class="btnlike ghost" href="#import">Make a test from a PDF</a>
       <label class="btnlike ghost"><input type="file" accept=".json,application/json" id="imp" hidden>Upload a test file</label></div>
     <div class="scroll"><table class="stack"><thead><tr><th>Test</th><th>Status</th><th>Questions</th><th>Students</th><th>Changed</th><th>Actions</th></tr></thead><tbody>
     ${list.map(t => { const nL = indexSection(t.listening).length, nR = indexSection(t.reading).length, n = recs.filter(r => r.testId===t.id).length;
@@ -1112,7 +1486,7 @@ function student(id){
   app.innerHTML = `<div class="tpage"><div class="thead"><button class="ghost" id="back">‹ All students</button><span class="sp"></span>
     ${r.status==="checked"?`<span class="pill ok">Result released</span>`:r.status==="submitted"?`<span class="pill wait">Waiting for your check</span>`:`<span class="pill">Still taking the test</span>`}</div>
     <h1>${esc(r.first)} ${esc(r.last)}</h1>
-    <p class="note">Started ${fmtDate(r.startedAt)} · Submitted ${fmtDate(r.submittedAt)} · Left the test page ${r.leaves.length} ${r.leaves.length===1?"time":"times"}${r.leaves.length?": "+r.leaves.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}</p>
+    <p class="note">Started ${fmtDate(r.startedAt)} · Submitted ${fmtDate(r.submittedAt)} · Left the test page ${r.leaves.length} ${r.leaves.length===1?"time":"times"}${r.leaves.length?": "+r.leaves.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}${r.exits?.length?` · Used Exit ${r.exits.length} ${r.exits.length===1?"time":"times"}: `+r.exits.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}</p>
     <div class="bands"><div><small>Listening</small><b>${l.band.toFixed(1)}</b></div><div><small>Reading</small><b>${rd.band.toFixed(1)}</b></div>
       <div><small>Writing</small><b id="wb">${g.W!=null?g.W.toFixed(1):"–"}</b></div><div><small>Overall</small><b id="ob">${g.overall!=null?g.overall.toFixed(1):"–"}</b></div></div>
     <h2>Writing</h2>
@@ -1134,6 +1508,7 @@ function student(id){
     r.grade = {...c, L:l.band, R:rd.band, Lraw:l.raw, Ltotal:l.total, Rraw:rd.raw, Rtotal:rd.total, at:now()}; r.status = "checked"; Store.put(r); student(id); });
 }
 
+window.EMF = {openPdf, pageText, parseKey, buildFromText, pickMp3}; // for automated checks
 route();
 }
 </script>
