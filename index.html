@@ -42,16 +42,52 @@ a{color:var(--blue)}
 .err{color:var(--bad);font-weight:600;min-height:1.5em;margin:8px 0}
 .homefoot{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;padding:18px;color:var(--mut);font-size:14px}
 .homefoot a{color:var(--mut)}
-.reading-library{width:min(100% - 32px, 960px);margin:0 auto;padding:48px 0}
-.library-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
-.library-header .logo{font-size:28px;color:var(--ink);text-decoration:none}
-.library-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:22px}
-.library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-.library-card{border:1px solid var(--line);padding:16px;border-radius:12px;display:grid;gap:8px;align-content:start}
-.library-card h2{font-size:18px;margin:0}
+.reading-library{width:min(100% - 40px, 1120px);margin:0 auto;padding:24px 0 48px}
+.library-header{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding:0 0 18px;margin-bottom:28px;border-bottom:1px solid var(--line)}
+.library-header .logo{font-size:27px;color:var(--ink);text-decoration:none}
+.library-header nav{display:flex;gap:6px 20px;flex-wrap:wrap;align-items:center}
+.library-header nav a{color:var(--ink);font-size:15px;font-weight:650;text-decoration:none;padding:7px 0}
+.library-header nav a:hover,.library-header nav a[aria-current=page]{color:var(--blue);text-decoration:underline;text-underline-offset:5px}
+.library-intro{display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:16px;
+  padding:clamp(20px,4vw,40px);border:1px solid light-dark(#dae5fd,#2c3e63);border-radius:20px;
+  background:linear-gradient(125deg,light-dark(#f0f5ff,#192943),light-dark(#f7fafc,#151d2c))}
+.library-intro h1,.test-setup h1{font-size:clamp(30px,5vw,50px);letter-spacing:-.035em;margin:0}
+.library-intro p,.test-setup>p{max-width:62ch;color:var(--mut);margin:10px 0 0}
+.library-intro .row{margin:0}
+.library-filters{display:grid;grid-template-columns:2fr 1.15fr 1.5fr 1fr;gap:12px;margin-top:22px}
+.library-filters input,.library-filters select{min-height:44px;width:100%}
+.library-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.library-card{border:1px solid var(--line);padding:18px;border-radius:14px;display:flex;flex-direction:column;gap:10px}
+.library-card h2{font-size:19px;margin:0;line-height:1.25}
 .library-card p{margin:0}
-.library-card .row{margin:4px 0 0}
-.library-pages{display:flex;align-items:center;gap:12px;justify-content:center;margin-top:20px}
+.library-card .row{margin:auto 0 0;padding-top:4px}
+.library-pages{display:flex;align-items:center;gap:12px;justify-content:center;margin-top:22px}
+.test-setup{max-width:640px;margin:clamp(20px,5vw,60px) auto 0;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,34px)}
+.test-setup h1{font-size:clamp(27px,4vw,37px);margin:12px 0}
+.test-setup form{margin-top:22px}
+.name-fields,.key-fields{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.result-list{display:grid;gap:12px;margin-top:20px}
+.result-search{width:min(100%,440px)}
+.result-filter{margin-top:18px}
+.reading-editor .edtop{align-items:flex-end;gap:10px}
+.reading-editor .edtop .field{margin:0}
+.reading-editor .edtop input[type=text]{min-width:min(230px,100%);width:100%}
+.formatted-edit{padding:12px 14px;margin:0 0 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow:auto}
+.formatted-edit [contenteditable]{white-space:pre-wrap;border-radius:3px}
+.formatted-edit [contenteditable]:hover,.formatted-edit [contenteditable]:focus{outline:1px solid var(--blue);outline-offset:2px}
+.formatted-edit input:disabled,.formatted-edit select:disabled{pointer-events:none}
+@media(max-width:880px){
+  .library-filters{grid-template-columns:1fr 1fr}
+  .library-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:570px){
+  .library-grid,.name-fields,.key-fields{grid-template-columns:1fr}
+  .reading-library{width:calc(100% - 28px);padding-top:18px}
+  .library-header{margin-bottom:20px;gap:8px 14px}
+  .library-header nav{gap:4px 14px}
+  .library-header nav a{font-size:14px}
+  .library-filters>.field:first-child{grid-column:1/-1}
+}
 .practice-content img,.passage img{max-width:100%;height:auto}
 .practice-content table,.passage table{width:100%;border-collapse:collapse}
 .practice-content td,.practice-content th,.passage td,.passage th{border:1px solid var(--line);padding:6px;overflow-wrap:anywhere}
@@ -66,11 +102,6 @@ a{color:var(--blue)}
 .practice-content .gapq input,.practice-content .gapq select{max-width:100%;width:9em;padding:3px 6px}
 .practice-content .gapq select{width:auto}
 .practice-content p{margin:8px 0}
-@media(max-width:640px){
-  .library-filters,.library-grid{grid-template-columns:1fr}
-  .reading-library{padding:24px 0}
-}
-
 
 .exam{height:100%;display:grid;grid-template-rows:auto auto 1fr auto}
 .top{background:var(--bar);color:#fff;display:flex;align-items:center;gap:14px;padding:8px 14px;flex-wrap:wrap}
@@ -270,6 +301,7 @@ const DEFAULT_BANDS = {
   listening: [[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]],
   reading: [[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]]
 };
+const GENERAL_READING_BANDS = [[40,9],[39,8.5],[37,8],[36,7.5],[34,7],[32,6.5],[30,6],[27,5.5],[23,5],[19,4.5],[15,4],[12,3.5],[9,3],[6,2.5],[0,0]];
 const optName = (g, letter) => letter ? `${letter} (${g.options[letter.charCodeAt(0)-65] ?? ""})` : "";
 
 function scoreSection(name, ans, t = T){
@@ -284,7 +316,7 @@ function scoreSection(name, ans, t = T){
       for (const ns of g.multi) {
         const choices = (ans[ns[0]] || "").split("").filter(Boolean);
         const keys = [...new Set(ns.flatMap(n=>g.answers[n]))];
-        const correct = choices.filter(c=>keys.includes(c)).length;
+        const correct = keys.length===ns.length ? choices.filter(c=>keys.includes(c)).length : 0;
         ns.forEach((n,i) => { res[n] = {given:choices[i] || "", key:keys.join(", "), ok:i<correct, hasKey:keys.length===ns.length}; });
       }
     }
@@ -292,7 +324,7 @@ function scoreSection(name, ans, t = T){
     if (g.type==="dropdown") for (const [n,k] of Object.entries(g.answers||{})) res[n] = {given:optName(g,ans[n]), key:optName(g,k), ok:ans[n]===k};
     if (QTYPES.includes(g.type)) (g.questions||[]).forEach(q => { const m = g.type==="match"; res[q.n] = {given:m?optName(g,ans[q.n]):(ans[q.n]||""), key:m?optName(g,q.answer):q.answer, ok:!!ans[q.n] && ans[q.n]===q.answer}; });
     if (g.type==="multi" && g.ns?.length) { const ch = (ans[g.ns[0]]||"").split("").filter(Boolean), right = ch.filter(c=>g.answers.includes(c)).length;
-      g.ns.forEach((n,i) => { res[n] = {given:i===0?ch.join(", "):"(see "+g.ns[0]+")", key:i===0?g.answers.join(", "):"", ok:i<right}; }); }
+      g.ns.forEach((n,i) => { res[n] = {given:i===0?ch.join(", "):"(see "+g.ns[0]+")", key:i===0?g.answers.join(", "):"", hasKey:true, ok:i<right}; }); }
   }));
   const raw = Object.values(res).filter(r=>r.ok).length, total = Object.keys(res).length;
   const tbl = t.bands?.[name] || DEFAULT_BANDS[name], scaled = total ? Math.round(raw/total*40) : 0, band = total ? tbl.find(([min]) => scaled >= min)[1] : 0;
@@ -310,7 +342,7 @@ const Store = {
   _save(db){ memDB = db; try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {} },
   list(){ return Object.values(this._db()).filter(r => !r.sample).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)); },
   get(id){ return this._db()[id]; },
-  put(rec){ rec.savedAt = now(); this.keep(rec); if (CLOUD_URL && !rec.preview) Cloud.pushAttempt(rec); },
+  put(rec){ rec.savedAt = now(); this.keep(rec); if (CLOUD_URL && !rec.preview && !rec.practice) Cloud.pushAttempt(rec); },
   keep(rec){ const db = this._db(); db[rec.id] = rec; this._save(db); }, // this browser only
   findByName(first,last){ const k = norm(first+" "+last); return this.list().filter(r => !r.preview && norm(r.first+" "+r.last)===k); },
   del(id){ const db = this._db(); delete db[id]; this._save(db); },
@@ -322,7 +354,7 @@ const Cur = { get(){ try { return localStorage.getItem("emf_cur") ?? memCur; } c
 
 /* ---------- state ---------- */
 let S = null, tick = null, curQ = null, showPane = "p", wTask = 0, audioDur = 0;
-function save(){ if (S?.practice) Practice.save(S); else if (S) Store.put(S); }
+function save(){ if (S && !(S.practice && S.preview)) Store.put(S); }
 const audio = document.getElementById("audio");
 function secDuration(name){ return name==="listening" ? Math.ceil(audioDur) + T.listening.reviewSeconds : T[name].seconds; }
 /* The Listening recording can be one file or several files (one per part), played one after another. */
@@ -1144,35 +1176,97 @@ async function route(){
   clearInterval(tick); stopProtect(); closeModal(); audio.pause();
   const h = location.hash.slice(1);
   S = null;
-  if (h === "teacher") return teacherGate(teacher);
+  if (h === "teacher/lock") {
+    teacherOk=false; teacherPw="";
+    sessionValue("emf_t",null); sessionValue("emf_pw",null);
+    location.replace("#reading");
+    return;
+  }
+  if (h === "teacher") return teacherGate(()=>readingLibrary(true));
+  if (h === "teacher/results") return teacherGate(teacher);
+  if (h.startsWith("teacher/result/")) return teacherGate(()=>student(h.slice(15)));
+  if (h.startsWith("reading-edit/")) return teacherGate(()=>readingEditor(h.slice(13)));
   if (h === "tests") return teacherGate(testsPage);
   if (h === "import") return teacherGate(importPage);
   if (h === "import-pages") return teacherGate(pagesImportPage);
   if (h.startsWith("edit/")) return teacherGate(() => editor(decodeURIComponent(h.slice(5))));
   if (h === "result") return resultLookup();
   if (h === "reading") return readingLibrary();
-  if (h.startsWith("reading/")) return readingPractice(h.slice(8));
-  if (h === "assigned") return home();
+  if (h.startsWith("reading-result/")) return readingResults(Store.get(h.slice(15)));
+  if (h.startsWith("reading/")) {
+    const [,id,mode] = h.split("/");
+    return readingPractice(id,mode==="new");
+  }
+  if (h === "assigned" || h.startsWith("assigned/")) return home(h.slice(9));
   const id = Cur.get(), rec = id && Store.get(id), t = rec && (rec.preview || !CLOUD_URL ? Tests.get(rec.testId) : Open.get(rec.testId));
   if (rec && rec.status === "in-progress" && t) { if (CLOUD_URL) loading("Loading the test…"); await useTest(t); S = rec; return resume(); }
-  if (!h) return readingLibrary();
-  home();
+  return readingLibrary();
 }
 addEventListener("hashchange", route);
 
-/* ---------- IELTS Reading practice ---------- */
-let libraryRequest, catalogView = {query:"", format:"", category:"", page:0};
+/* ---------- test library and Reading attempts ---------- */
+let libraryRequest, studentView = {query:"", format:"", category:"", key:"", page:0};
+let teacherView = {...studentView};
+const sessionValue = (key, value) => {
+  try {
+    if (value === undefined) return sessionStorage.getItem(key);
+    if (value === null) sessionStorage.removeItem(key);
+    else sessionStorage.setItem(key, value);
+  } catch {}
+};
+let studentName;
+try { studentName = JSON.parse(sessionValue("emf_name")) || {}; } catch { studentName = {}; }
+function rememberName(first, last){
+  studentName = {first,last};
+  sessionValue("emf_name", JSON.stringify(studentName));
+}
+const nameFields = () => `<div class="name-fields"><div class="field"><label for="fn">First name</label>
+  <input id="fn" name="given-name" type="text" autocomplete="given-name" value="${esc(studentName.first)}" maxlength="80" required></div>
+  <div class="field"><label for="ln">Last name</label><input id="ln" name="family-name" type="text" autocomplete="family-name" value="${esc(studentName.last)}" maxlength="80" required></div></div>`;
 const Practice = {
-  get(id){
+  legacy(id){
     try { return JSON.parse(localStorage.getItem("emf_reading_" + id)); } catch { return null; }
   },
-  save(attempt){
-    try { localStorage.setItem("emf_reading_" + attempt.testId, JSON.stringify(attempt)); } catch {}
+  removeLegacy(id){ try { localStorage.removeItem("emf_reading_" + id); } catch {} },
+  active(){ return Store.get(sessionValue("emf_active_reading")); },
+  activate(rec){ sessionValue("emf_active_reading", rec?.id || null); }
+};
+const ReadingEdits = {
+  db:null,
+  open(){
+    return this.db ||= new Promise((resolve,reject) => {
+      const req = indexedDB.open("emf_reading_edits",1);
+      req.onupgradeneeded = () => {
+        req.result.createObjectStore("entries",{keyPath:"id"});
+        req.result.createObjectStore("versions");
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }).catch(error => { this.db = null; throw error; });
+  },
+  async read(store, key){
+    const db = await this.open();
+    return new Promise((resolve,reject) => {
+      const objectStore = db.transaction(store).objectStore(store);
+      const req = key === undefined ? objectStore.getAll() : objectStore.get(key);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  async put(entry, reading){
+    const db = await this.open();
+    return new Promise((resolve,reject) => {
+      const tx = db.transaction(["entries","versions"],"readwrite");
+      tx.objectStore("entries").put(entry);
+      tx.objectStore("versions").put(reading,entry.revision);
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+    });
   }
 };
 async function readingData(file){
   const response = await fetch("reading/" + file + ".json");
-  if (!response.ok) throw new Error("Reading practice is unavailable");
+  if (!response.ok) throw new Error("Reading test is unavailable");
   return response.json();
 }
 function readingCatalog(){
@@ -1181,117 +1275,244 @@ function readingCatalog(){
     throw error;
   });
 }
-const libraryHeader = () => `<header class="library-header"><a class="logo" href="#reading">English <i>MF</i></a>
-  <nav class="row" style="margin:0"><a href="#assigned">Assigned tests</a><a href="#teacher">Teacher</a></nav></header>`;
-function readingError(retry){
-  app.innerHTML = `<main class="reading-library">${libraryHeader()}<h1>IELTS Reading practice</h1>
-    <p role="alert">Unable to load Reading practice. Please try again.</p>
-    <div class="row"><button class="pri" id="retry">Try again</button><a href="#reading">All tests</a></div></main>`;
+async function catalogEntries(){
+  const [catalog,edits] = await Promise.all([readingCatalog(), ReadingEdits.read("entries").catch(() => [])]);
+  const entries=new Map(edits.map(e=>[e.id,e]));
+  const defaults=new Set(catalog.map(e=>e.id));
+  return [...edits.filter(e=>!defaults.has(e.id)), ...catalog.map(e=>entries.get(e.id) || e)];
+}
+async function assignedEntries(manage){
+  if (manage || !CLOUD_URL) return Tests.list().filter(t=>manage || t.status==="open");
+  return (await api("openTests")).tests.filter(t=>t.id!=="demo-1");
+}
+async function loadReading(entry, revision = entry.revision){
+  const reading = revision ? await ReadingEdits.read("versions",revision) : await readingData("tests/" + entry.id);
+  if (!reading) throw new Error("This saved version is unavailable");
+  const test = {entry, title:entry.title, bands:{reading:reading.bands}, listening:{parts:[],reviewSeconds:120}, reading};
+  await loadMedia(test);
+  return test;
+}
+function libraryHeader(manage = false){
+  const hash=location.hash;
+  const links=manage
+    ? [["teacher","Manage tests"],["teacher/results","Student results"],["reading","Student view"],["teacher/lock","Lock workspace"]]
+    : [["reading","Tests"],["result","My results"],["teacher","Teacher workspace"]];
+  return `<header class="library-header"><a class="logo" href="#reading">English <i>MF</i></a>
+    <nav aria-label="${manage?"Teacher workspace":"Main navigation"}">
+      ${links.map(([route,label])=>`<a href="#${route}"${hash==="#"+route || !hash && !manage && route==="reading"?' aria-current="page"':""}>${label}</a>`).join("")}
+    </nav></header>`;
+}
+function readingError(retry, manage = false, message = "Unable to load this page. Please try again."){
+  app.innerHTML = `<main class="reading-library">${libraryHeader(manage)}<h1>${manage?"Teacher workspace":"IELTS tests"}</h1>
+    <p role="alert">${esc(message)}</p><div class="row"><button class="pri" id="retry">Try again</button>
+    <a href="#${manage?"teacher":"reading"}">All tests</a></div></main>`;
   $("#retry").addEventListener("click", retry);
 }
-async function readingLibrary(){
-  const hash = location.hash;
-  app.innerHTML = `<main class="reading-library">${libraryHeader()}<h1>IELTS Reading practice</h1><p role="status">Loading tests…</p></main>`;
-  let entries;
-  try { entries = await readingCatalog(); }
-  catch { if (location.hash === hash) readingError(readingLibrary); return; }
+async function readingLibrary(manage = false){
+  const hash = location.hash, view = manage ? teacherView : studentView;
+  app.innerHTML = `<main class="reading-library">${libraryHeader(manage)}<h1>${manage?"Manage tests":"IELTS test library"}</h1><p role="status">Loading tests…</p></main>`;
+  let entries, assigned, assignedUnavailable=false;
+  try { [entries,assigned] = await Promise.all([catalogEntries(),assignedEntries(manage).catch(()=>{
+    assignedUnavailable=true;
+    return [];
+  })]); }
+  catch { if (location.hash === hash) readingError(() => readingLibrary(manage),manage); return; }
   if (location.hash !== hash) return;
-  const categories = [...new Map(entries.map(t => [t.category,t.categoryLabel]))];
-  app.innerHTML = `<main class="reading-library">${libraryHeader()}<h1>IELTS Reading practice</h1>
+  entries = [...assigned.map(t=>({...t, format:"Full IELTS", category:"full-ielts", categoryLabel:"Full IELTS mock tests", available:true, assigned:true})),
+    ...entries.filter(t=>manage || t.status!=="draft")];
+  const categories = [...new Map(entries.map(t=>[t.category,t.categoryLabel]))];
+  const latest = new Map();
+  if (!manage && studentName.first && studentName.last) {
+    Store.findByName(studentName.first,studentName.last).forEach(r=>{ if (!latest.has(r.testId)) latest.set(r.testId,r); });
+  }
+  app.innerHTML = `<main class="reading-library">${libraryHeader(manage)}
+    <section class="library-intro"><div><h1>${manage?"Manage tests":"IELTS test library"}</h1>
+    <p>${manage?"Edit a test from the library, or create your own Reading test or full IELTS mock.":"Choose a test, enter your name and start when you’re ready. You can continue a saved attempt from this browser."}</p></div>
+    ${manage ? `<div class="row"><a class="btnlike pri" href="#reading-edit/new">New Reading test</a>
+      <a class="btnlike ghost" href="#edit/new">New full IELTS test</a><a href="#import">Import PDF</a><a href="#tests">Manage full test files</a></div>` : ""}</section>
     <div class="library-filters">
       <div class="field"><label for="testsearch">Search tests</label><input id="testsearch" type="text" placeholder="e.g. Cambridge IELTS 21"></div>
-      <div class="field"><label for="testformat">Test type</label><select id="testformat"><option value="">All types</option><option value="Academic">Academic</option><option value="General Training">General Training</option><option value="Basic">Basic</option></select></div>
+      <div class="field"><label for="testformat">Test type</label><select id="testformat"><option value="">All types</option><option>Academic</option><option>General Training</option><option>Basic</option><option>Full IELTS</option></select></div>
       <div class="field"><label for="testcategory">Series</label><select id="testcategory"><option value="">All series</option>${categories.map(([id,label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join("")}</select></div>
+      <div class="field"><label for="testkey">Answer key</label><select id="testkey"><option value="">Any</option><option value="full">Full</option><option value="partial">Partial</option><option value="none">Unavailable</option></select></div>
     </div>
+    ${assignedUnavailable?'<p class="err" role="status">Full IELTS tests are temporarily unavailable.</p>':""}
     <p class="note" id="testcount" role="status"></p><div class="library-grid" id="testlist"></div>
     <div class="library-pages" id="testpages"><button class="ghost" id="prevpage">Previous</button><span id="pagecount"></span><button class="ghost" id="nextpage">Next</button></div>
-    <p class="note">Source <a href="https://engnovate.com/ielts-reading-tests/">Engnovate</a></p></main>`;
-  const search = $("#testsearch"), format = $("#testformat"), category = $("#testcategory"), list = $("#testlist");
-  search.value = catalogView.query; format.value = catalogView.format; category.value = catalogView.category;
+    <p class="note">Reading practice materials from <a href="https://engnovate.com/ielts-reading-tests/">Engnovate</a> and your teacher.</p></main>`;
+  const search = $("#testsearch"), format = $("#testformat"), category = $("#testcategory"), key = $("#testkey"), list = $("#testlist");
+  search.value=view.query; format.value=view.format; category.value=view.category; key.value=view.key;
+  const keyStatus = t => t.assigned ? "" : t.marked===0 ? "none" : t.marked===t.questions ? "full" : "partial";
   function draw(){
-    const {query, format, category, page} = catalogView;
-    const rows = entries.filter(t => (!format || t.format === format) && (!category || t.category === category) &&
-      norm(t.title).includes(norm(query)));
-    const pageSize = 24, pages = Math.ceil(rows.length / pageSize);
+    const rows = entries.filter(t => (!view.format || t.format===view.format) && (!view.category || t.category===view.category) &&
+      (!view.key || keyStatus(t)===view.key) && norm(t.title).includes(norm(view.query)));
+    const pageSize=24, pages=Math.ceil(rows.length/pageSize);
+    view.page=Math.min(view.page,Math.max(0,pages-1));
     $("#testcount").textContent = `${rows.length} ${rows.length === 1 ? "test" : "tests"}`;
-    list.innerHTML = rows.slice(page*pageSize, (page+1)*pageSize).map(t => {
-      const state = t.available && Practice.get(t.id)?.status;
-      const stats = t.available ? `${t.questions} questions · ${t.minutes} min` : "Available on Engnovate";
-      const keys = t.marked === 0 ? "Answer key unavailable" : t.marked < t.questions ? "Partial answer key" : "";
-      return `<article class="library-card"><p class="note">${esc(t.format)} · ${esc(stats)}</p><h2>${esc(t.title)}</h2>${keys ? `<p class="note">${keys}</p>` : ""}
-        <div class="row">${t.available
-          ? `<a class="btnlike pri" href="#reading/${esc(t.id)}">${state === "checked" ? "View result" : state === "in-progress" ? "Continue" : "Open test"}</a>`
-          : `<a class="btnlike ghost" href="${esc(t.source)}">Open on Engnovate</a>`}</div></article>`;
+    list.innerHTML = rows.slice(view.page*pageSize,(view.page+1)*pageSize).map(t => {
+      const state = latest.get(t.id)?.status;
+      const stats = t.assigned ? "Listening · Reading · Writing" : t.available ? `${t.questions} questions · ${t.minutes} min` : "Available on Engnovate";
+      const status = t.status==="draft" ? "Hidden from students" : t.available ? "Open to students" : "";
+      const keys = {none:"Answer key unavailable",partial:`Partial answer key · ${t.marked}/${t.questions}`,full:"Full answer key"}[keyStatus(t)];
+      const action = manage ? `<a class="btnlike pri" href="#${t.assigned?"edit":"reading-edit"}/${esc(t.id)}">Edit test</a>`
+        : t.available ? `<a class="btnlike pri" href="#${t.assigned?"assigned":"reading"}/${esc(t.id)}">${state==="checked"?"View result":state==="in-progress"?"Continue":"Open test"}</a>`
+        : `<a class="btnlike ghost" href="${esc(t.source)}">Open on Engnovate</a>`;
+      return `<article class="library-card"><p class="note">${esc(t.format)} · ${esc(stats)}</p><h2>${esc(t.title)}</h2>
+        ${keys ? `<p class="note">${keys}</p>` : ""}${manage && status ? `<p class="note">${status}</p>` : ""}
+        <div class="row">${action}</div></article>`;
     }).join("") || "<p>No tests match these filters.</p>";
-    $("#testpages").classList.toggle("hidden", pages <= 1);
-    $("#prevpage").disabled = page === 0;
-    $("#nextpage").disabled = page >= pages-1;
-    $("#pagecount").textContent = `Page ${page+1} of ${pages}`;
+    $("#testpages").classList.toggle("hidden",pages<=1);
+    $("#prevpage").disabled=view.page===0;
+    $("#nextpage").disabled=view.page>=pages-1;
+    $("#pagecount").textContent=`Page ${view.page+1} of ${pages}`;
   }
   function filter(){
-    catalogView = {query:search.value, format:format.value, category:category.value, page:0};
+    Object.assign(view,{query:search.value,format:format.value,category:category.value,key:key.value,page:0});
     draw();
   }
-  search.addEventListener("input", filter);
-  format.addEventListener("change", filter);
-  category.addEventListener("change", filter);
-  $("#prevpage").addEventListener("click", () => { catalogView.page--; draw(); list.scrollIntoView(); });
-  $("#nextpage").addEventListener("click", () => { catalogView.page++; draw(); list.scrollIntoView(); });
+  search.addEventListener("input",filter);
+  [format,category,key].forEach(el=>el.addEventListener("change",filter));
+  $("#prevpage").addEventListener("click",()=>{ view.page--; draw(); list.scrollIntoView(); });
+  $("#nextpage").addEventListener("click",()=>{ view.page++; draw(); list.scrollIntoView(); });
   draw();
 }
-function newReadingAttempt(id){
-  return {practice:true, testId:id, status:"in-progress", section:"reading", started:{}, ends:{},
-    ans:{reading:{}}, flags:{}, part:{}};
+function newReadingAttempt(test, first, last){
+  return {id:newId("s"),practice:true,testId:test.entry.id,revision:test.entry.revision || null,testTitle:test.title,
+    first,last,startedAt:now(),status:"in-progress",section:"reading",started:{},ends:{},ans:{reading:{}},flags:{},part:{}};
 }
-async function readingPractice(id){
-  const hash = location.hash;
-  loading("Loading Reading practice…");
-  let entry, reading;
-  try {
-    entry = (await readingCatalog()).find(t => t.id === id);
-    if (!entry?.available) throw new Error("Test is unavailable");
-    reading = await readingData("tests/" + id);
-  } catch {
-    if (location.hash === hash) readingError(() => readingPractice(id));
-    return;
+function showReadingAttempt(test, rec, start = false){
+  T = test;
+  T.reading.parts = T.reading.parts.filter(p=>indexSection({parts:[p]}).length);
+  IDX = {reading:indexSection(T.reading)};
+  curQ=null; showPane="p"; S=rec;
+  if (rec.status==="checked") return finishReading(false);
+  if (!S.preview) Practice.activate(rec);
+  if (start || !rec.started.reading) {
+    rec.started.reading=now(); rec.ends.reading=rec.started.reading+T.reading.seconds*1000;
+    save();
+    return section(false);
   }
-  if (location.hash !== hash) return;
-  T = {title:entry.title, source:entry.source, answersSource:entry.answersSource, additionalAnswerSources:entry.additionalAnswerSources || [], bands:{reading:reading.bands}, listening:{}, reading};
-  IDX = {reading:indexSection(reading)};
-  curQ = null;
-  showPane = "p";
-  S = Practice.get(id) || newReadingAttempt(id);
-  if (S.status === "checked") return readingResults();
   resume();
 }
-function readingResults(timeUp){
-  const {res,raw,total,band} = scoreSection("reading", S.ans.reading);
-  const marked = Object.values(res).filter(r => r.hasKey).length;
-  app.innerHTML = `<main class="reading-library">${libraryHeader()}<p class="ptitle">${esc(T.title)}</p><h1>Reading result</h1>
-    ${timeUp ? "<p>The time for Reading has ended.</p>" : ""}
-    ${marked === total ? `<p><strong>${raw} / ${total}</strong> correct${T.reading.bands && total === 40 ? ` · Estimated band <strong>${band.toFixed(1)}</strong>` : ""}</p>`
-      : marked ? `<p><strong>${raw} / ${marked}</strong> correct among questions with a published key. ${total-marked} could not be scored.</p>`
-      : "<p>The answer key is unavailable. You can review your responses below.</p>"}
-    <div class="row"><a class="btnlike pri" href="#reading">All Reading tests</a><button id="retake" class="ghost">Retake test</button>
-      <a href="${esc(T.answersSource || T.source)}">View on Engnovate</a></div>
-    ${T.additionalAnswerSources.length ? `<details><summary>Additional answer-key sources</summary><ul>${T.additionalAnswerSources.map(source => {
-      const url = new URL(source);
-      const passage = url.pathname.split("/").filter(Boolean).at(-1).replace(/-ielts-reading-answers?$|-reading-answers?$/, "").replaceAll("-", " ");
-      return `<li><a href="${esc(source)}">${esc(passage)} · ${esc(url.hostname)}</a></li>`;
-    }).join("")}</ul></details>` : ""}
-    <div class="scroll"><table><thead><tr><th>Question</th><th>Your answer</th><th>Answer key</th><th>Result</th></tr></thead>
-    <tbody>${Object.entries(res).map(([n,r]) => `<tr><td>${n}</td><td>${esc(r.given || "—")}</td><td>${esc(r.key || "—")}</td><td>${r.hasKey ? r.ok ? "Correct" : "Incorrect" : "Unscored"}</td></tr>`).join("")}</tbody></table></div></main>`;
-  $("#retake").addEventListener("click", () => {
-    S = newReadingAttempt(S.testId);
-    curQ = null; showPane = "p";
-    save(); intro();
+async function readingPractice(id, retake = false){
+  const hash = location.hash;
+  loading("Loading Reading test…");
+  let entry;
+  try { entry = (await catalogEntries()).find(t=>t.id===id); }
+  catch { if (location.hash===hash) readingError(()=>readingPractice(id,retake)); return; }
+  if (location.hash!==hash) return;
+  const active = !retake && Practice.active();
+  if (!entry?.available || (entry.status==="draft" && retake)) {
+    return readingError(()=>readingPractice(id,retake),false,"This test is no longer open.");
+  }
+  async function take(first,last,rec,fromLegacy = false){
+    try {
+      const test = await loadReading(entry,rec ? rec.revision ?? null : entry.revision);
+      if (location.hash!==hash) return;
+      if (!rec) rec=newReadingAttempt(test,first,last);
+      if (rec.testTitle) test.title=rec.testTitle;
+      showReadingAttempt(test,rec);
+      if (fromLegacy) Practice.removeLegacy(id);
+    } catch {
+      if (location.hash===hash) readingError(()=>readingPractice(id,retake));
+    }
+  }
+  if (active?.testId===id && active.status==="in-progress") return take(active.first,active.last,active);
+  const legacy = !retake && Practice.legacy(id);
+  app.innerHTML = `<main class="reading-library">${libraryHeader()}<div class="test-setup">
+    <a href="#reading">‹ All tests</a><h1>${esc(entry.title)}</h1>
+    <p class="note">${esc(entry.format)} Reading · ${entry.questions} questions · ${entry.minutes} minutes</p>
+    <p class="note">${entry.marked===entry.questions?"Full answer key":entry.marked?`Partial answer key · ${entry.marked} of ${entry.questions} questions can be scored`:"Answer key unavailable"}</p>
+    <p>${legacy?"Enter your name to keep your earlier attempt.":"Enter your name to start, resume or see your last result."}</p>
+    <form id="reading-name">${nameFields()}<p class="err" id="err" role="status"></p>
+      <button class="pri" id="start-reading">Start Reading</button></form>
+    <p class="note">The timer starts when you begin. Answers and results are saved in this browser.</p></div></main>`;
+  const form=$("#reading-name");
+  const current=()=>[$("#fn").value.trim(),$("#ln").value.trim()];
+  const find=(first,last)=>!retake && first && last && Store.findByName(first,last).find(r=>r.practice && r.testId===id);
+  function updateButton(){
+    const r=find(...current()) || legacy;
+    $("#start-reading").textContent=r?.status==="checked"?"View result":r?.status==="in-progress"?"Continue attempt":"Start Reading";
+  }
+  form.addEventListener("input",updateButton);
+  updateButton();
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const [first,last]=current();
+    if (!first || !last) { $("#err").textContent="Enter your first and last name."; return; }
+    rememberName(first,last);
+    let rec=find(first,last);
+    if (rec?.status==="checked") { location.hash="reading-result/"+rec.id; return; }
+    if (!rec && entry.status==="draft" && !legacy) { $("#err").textContent="This test is closed to new attempts."; return; }
+    const fromLegacy=!rec && !!legacy;
+    if (fromLegacy) rec={...legacy,id:newId("s"),testId:id,testTitle:entry.title,first,last,startedAt:legacy.started?.reading || now(),revision:null};
+    $("#start-reading").disabled=true;
+    await take(first,last,rec,fromLegacy);
   });
+}
+function readingSummary(grade){
+  const {marked,total,raw,band,hasBand}=grade;
+  if (marked===total) return `<strong>${raw} / ${total}</strong> correct${hasBand?` · Estimated band <strong>${band.toFixed(1)}</strong>`:""}`;
+  return marked ? `<strong>${raw} / ${marked}</strong> correct · ${total-marked} unscored` : "Answer key unavailable";
+}
+function finishReading(timeUp){
+  const {res,raw,total,band}=scoreSection("reading",S.ans.reading);
+  const marked=Object.values(res).filter(r=>r.hasKey ?? !!r.key).length;
+  const entry=T.entry;
+  const attempted=IDX.reading.filter(q=>answered("reading",q.n)).length;
+  S.readingGrade={res,raw,total,band,marked,attempted,hasBand:!!T.reading.bands && total===40,
+    source:entry.answersSource || entry.source, extraSources:entry.additionalAnswerSources || []};
+  S.status="checked"; S.submittedAt=now();
+  if (S.preview) return readingResults(S,false,timeUp);
+  save(); Practice.activate(null);
+  history.replaceState(null,"","#reading-result/"+S.id);
+  readingResults(S,false,timeUp);
+}
+function readingResults(rec, manage = false, timeUp = false){
+  if (!rec?.practice || rec.status!=="checked" || !rec.readingGrade) {
+    return readingError(()=>manage?teacher():resultLookup(),manage,"This result is unavailable in this browser.");
+  }
+  const g=rec.readingGrade;
+  const actions=rec.preview ? `<a class="btnlike pri" id="back-reading-editor" href="#reading-edit/${esc(rec.testId)}">Back to editor</a>`
+    : manage ? '<a class="btnlike pri" href="#teacher/results">All student results</a>'
+    : `<a class="btnlike pri" href="#reading">All tests</a><a class="btnlike ghost" href="#reading/${esc(rec.testId)}/new">Retake test</a><a href="#result">My results</a>`;
+  app.innerHTML=`<main class="reading-library">${libraryHeader(manage)}
+    <section class="library-intro"><div><h1>${rec.preview?"Reading preview result":"Reading result"}</h1>
+      <p>${esc(rec.testTitle)}${rec.first?` · ${esc(rec.first)} ${esc(rec.last)}`:""}</p><p>${readingSummary(g)}
+        ${g.attempted!=null?` · ${g.attempted} of ${g.total} answered`:""}</p>
+      ${timeUp?"<p>The time for Reading has ended.</p>":""}</div>
+      <div class="row">${actions}</div></section>
+    <div class="row">${g.source?`<a href="${esc(g.source)}">View on Engnovate</a>`:""}</div>
+    ${g.extraSources.length?`<details><summary>Additional answer-key sources</summary><ul>${g.extraSources.map(source=>{
+      const url=new URL(source);
+      const passage=url.pathname.split("/").filter(Boolean).at(-1).replace(/-ielts-reading-answers?$|-reading-answers?$/,"").replaceAll("-"," ");
+      return `<li><a href="${esc(source)}">${esc(passage)} · ${esc(url.hostname)}</a></li>`;
+    }).join("")}</ul></details>`:""}
+    <div class="field result-search result-filter"><label for="review-filter">Review answers</label><select id="review-filter">
+      <option value="">All questions</option><option>Incorrect</option><option>Correct</option><option>Unscored</option></select></div>
+    <div class="scroll"><table><thead><tr><th>Question</th><th>Answer given</th><th>Answer key</th><th>Result</th></tr></thead>
+    <tbody>${Object.entries(g.res).map(([n,r])=>{
+      const status=!(r.hasKey ?? !!r.key)?"Unscored":r.ok?"Correct":"Incorrect";
+      return `<tr data-mark="${status}"><td>${n}</td><td>${esc(r.given || "—")}</td><td>${esc(r.key || "—")}</td><td>${status}</td></tr>`;
+    }).join("")}</tbody></table></div><p id="review-count" class="note" role="status"></p></main>`;
+  $("#review-filter").addEventListener("change",e=>{
+    const status=e.target.value, rows=[...app.querySelectorAll("tr[data-mark]")];
+    rows.forEach(row=>row.hidden=!!status && row.dataset.mark!==status);
+    const visible=rows.filter(row=>!row.hidden).length;
+    $("#review-count").textContent=`${visible} ${visible===1?"question":"questions"} shown`;
+  });
+  $("#back-reading-editor")?.addEventListener("click",e=>{ e.preventDefault(); returnReadingEditor(rec.testId); });
+}
+function returnReadingEditor(id){
+  if (location.hash==="#reading-edit/"+id) route();
+  else location.hash="reading-edit/"+id;
 }
 
 /* ---------- home ---------- */
 function loading(msg){ app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">${esc(msg)}</p></div></div></div>`; }
-async function home(){
+async function home(preselected = ""){
   S = null;
+  const hash = location.hash;
   let open;
   if (CLOUD_URL) {
     loading("Loading…");
@@ -1302,18 +1523,17 @@ async function home(){
       $("#again").addEventListener("click", home); teacherDoor(); return;
     }
   } else open = Tests.list().filter(t => t.status === "open");
-  app.innerHTML = `<div class="home"><div class="hero"><div class="box">
-    <div class="logo" id="logo">English <i>MF</i></div>
-    <p class="sub">Assigned IELTS tests</p>
-    ${open.length ? `<form id="f" novalidate>
-      <div class="field"><label for="fn">First name</label><input id="fn" type="text" autocomplete="given-name"></div>
-      <div class="field"><label for="ln">Last name</label><input id="ln" type="text" autocomplete="family-name"></div>
+  if (location.hash!==hash) return;
+  if (preselected) open=open.filter(t=>t.id===preselected);
+  app.innerHTML = `<main class="reading-library">${libraryHeader()}<div class="test-setup">
+    <a href="#reading">‹ All tests</a><h1>${esc(open.length===1?open[0].title:"Full IELTS mock tests")}</h1>
+    <p class="note">Listening · Reading · Writing</p>
+    ${open.length ? `<form id="f" novalidate>${nameFields()}
       ${open.length > 1 ? `<div class="field"><label for="tt">Choose a test</label><select id="tt">${open.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")}</select></div>` : ""}
       <div class="field hidden" id="codef"><label for="code">Access code</label><input id="code" type="text" autocomplete="off" autocapitalize="off"></div>
       <p class="err" id="err"></p>
       <button class="pri" style="width:100%">Start the test</button>
-    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div><div class="row"><a href="#reading">Reading practice</a><a href="#result">See your result</a></div></div></div></div>`;
-  teacherDoor();
+    </form>` : `<p>No full IELTS test is open right now.</p>`}<div id="out"></div></div></main>`;
   if (!open.length) return;
   const chosen = () => open.length > 1 ? open.find(x => x.id === $("#tt").value) : open[0];
   const showCode = () => $("#codef").classList.toggle("hidden", !String(chosen()?.code || "").trim());
@@ -1322,6 +1542,7 @@ async function home(){
     e.preventDefault();
     const first = $("#fn").value.trim(), last = $("#ln").value.trim(), t = chosen();
     if (!first || !last) { $("#err").textContent = "Please enter your first name and last name."; return; }
+    rememberName(first,last);
     if (CLOUD_URL) return cloudStart(first, last, t);
     const mine = Store.findByName(first, last), here = mine.find(r => r.testId === t.id);
     if (here && here.status === "in-progress") { await useTest(t); S = here; Cur.set(here.id); return resume(); }
@@ -1341,7 +1562,7 @@ function taken(first, mine){
   $("#f").classList.add("hidden");
   $("#out").innerHTML = `<p>${esc(first)}, you have already taken this test.</p>${mine.filter(r => r.status !== "in-progress").map(resultHtml).join("")}
     <div class="row"><button class="ghost" id="back">Back</button></div>`;
-  $("#back").addEventListener("click", home);
+  $("#back").addEventListener("click", () => home(location.hash.startsWith("#assigned/") ? location.hash.slice(10) : ""));
 }
 async function cloudStart(first, last, t){
   const btn = $("#f button.pri"), err = $("#err"), wait = m => { btn.disabled = true; btn.textContent = m; err.textContent = ""; };
@@ -1359,6 +1580,9 @@ async function cloudStart(first, last, t){
   } catch { fail(NET); }
 }
 function resultHtml(r){
+  if (r.practice) return `<article class="library-card"><h2>${esc(r.testTitle)}</h2><p class="note">${fmtDate(r.startedAt)}</p>
+    <p>${r.readingGrade?readingSummary(r.readingGrade):"In progress"}</p>
+    <div class="row"><a class="btnlike ghost" href="#${r.status==="checked"?"reading-result/"+esc(r.id):"reading/"+esc(r.testId)}">${r.status==="checked"?"View result":"Continue"}</a></div></article>`;
   const tt = Tests.get(r.testId), head = `<h3 style="margin-top:18px">${esc(tt?.title || r.testTitle || "Test")}</h3>`;
   if (r.status !== "checked") return head + `<p><span class="pill wait">Not checked yet</span></p><p class="note">Your teacher has not checked this test yet. Please come back later.</p>`;
   const g = r.grade;
@@ -1395,7 +1619,7 @@ function resume(){
 /* ---------- exam shell ---------- */
 const ORDER = ["listening","reading","writing"];
 function topBar(withTimer=true){
-  return `<div class="top"><span class="logo" title="Start page">English <i>MF</i></span><span class="who">${S.practice ? esc(T.title) : S.preview ? "Preview" : esc(S.first)+" "+esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}<button class="exitb" id="exitb" type="button">Exit</button></div>`;
+  return `<div class="top"><span class="logo" title="Start page">English <i>MF</i></span><span class="who">${S.preview ? "Teacher preview" : esc(S.first)+" "+esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}<button class="exitb" id="exitb" type="button">Exit</button></div>`;
 }
 // Exit: back to the start page. Answers are kept; entering the same name and test again continues the attempt.
 // The section timer keeps running while the student is away, as in the real exam.
@@ -1404,10 +1628,11 @@ function leaveNow(){
   clearInterval(tick); try { audio.pause(); } catch {} stopProtect(); closeModal();
   if (S && S.status === "in-progress" && !S.preview) { (S.exits ||= []).push({t: now(), s: S.section}); save(); }
   Cur.set(null); S = null; if (CLOUD_URL) Sync.flush();
-  if (location.hash) location.hash = ""; else home();
+  if (location.hash) location.hash = ""; else readingLibrary();
 }
 function exitExam(){
   if (!S) return readingLibrary();
+  if (S.practice && S.preview) return returnReadingEditor(S.testId);
   if (S.preview) {
     const tid = S.testId;
     modal(`<h2>Leave the preview?</h2><p>This try is not saved.</p><div class="row"><button class="pri" id="mYes">Back to the editor</button><button id="mNo">Stay</button></div>`);
@@ -1418,7 +1643,7 @@ function exitExam(){
     if (S.status !== "in-progress" || !S.started.reading) { location.hash = "reading"; return; }
     modal(`<h2>Leave the practice test?</h2><p>Your answers are saved in this browser. The timer keeps running.</p>
       <div class="row"><button class="pri" id="mYes">Back to Reading practice</button><button id="mNo">Stay</button></div>`);
-    $("#mYes").addEventListener("click", () => { location.hash = "reading"; });
+    $("#mYes").addEventListener("click", () => { Practice.activate(null); location.hash = "reading"; });
     $("#mNo").addEventListener("click", closeModal);
     return;
   }
@@ -1478,12 +1703,12 @@ function renderPart(pi){
   (S.part ||= {})[name] = pi; save();
   $("#partname").textContent = p.title;
   const A = S.ans[name];
-  const q = p.groups.map(g => `<div class="grp"><h3>${esc(g.title)}</h3><div class="inst">${esc(g.instructions)}</div>${g.image?`<div class="fig">${figHtml(g.image)}</div>`:""}${groupHtml(g, A)}</div>`).join("");
+  const q = p.groups.map(g => `<div class="grp"><h3>${esc(g.title)}</h3>${g.instructions?`<div class="inst">${esc(g.instructions)}</div>`:""}${g.image?`<div class="fig">${figHtml(g.image)}</div>`:""}${groupHtml(g, A)}</div>`).join("");
   $("#parts").innerHTML = name==="reading"
     ? `<div class="pane p passage"><p class="ptitle">${esc(p.title)}</p>${p.passage}</div><div class="pane q" id="qpane">${q}</div>`
     : `<div class="pane" id="qpane"><p class="ptitle">${esc(p.title)}</p>${q}</div>`;
   if (S.practice) {
-    $("#qpane").querySelectorAll("input,select").forEach(el => {
+    $("#qpane").querySelectorAll(".practice-content input,.practice-content select").forEach(el => {
       if (el.type === "checkbox") el.checked = (A[el.dataset.multi.split(",")[0]] || "").includes(el.value);
       else if (el.type === "radio") el.checked = A[el.dataset.n] === el.value;
       else el.value = A[el.dataset.n] || "";
@@ -1585,11 +1810,7 @@ function confirmFinish(){
 }
 function endSection(timeUp){
   clearInterval(tick);
-  if (S.practice) {
-    S.status = "checked";
-    save();
-    return readingResults(timeUp);
-  }
+  if (S.practice) return finishReading(timeUp);
   const name = S.section;
   if (name==="listening") { audio.pause(); trackI = tracks.length; }
   const next = ORDER[ORDER.indexOf(name)+1];
@@ -1612,9 +1833,8 @@ function endSection(timeUp){
     S.section = "done"; S.status = "submitted"; S.submittedAt = now(); save(); Cur.set(null); stopProtect();
     app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
       <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}Your answers have been sent to your teacher.</p>
-      <p>Your result will appear after your teacher has checked your Writing. To see it later, open this site again and enter your name and the same test.</p>
-      <div class="row"><button class="pri" id="hm">Back to the start page</button></div></div></div></div>`;
-    $("#hm").addEventListener("click", () => { if (location.hash) location.hash = ""; else route(); });
+      <p>Your result will appear in My results after your teacher has checked your Writing.</p>
+      <div class="row"><a class="btnlike pri" href="#result">My results</a><a class="btnlike ghost" href="#reading">All tests</a></div></div></div></div>`;
   }
 }
 function modal(html){ $("#modalIn").innerHTML = html; $("#modal").classList.remove("hidden"); $("#modalIn button")?.focus(); }
@@ -1639,21 +1859,24 @@ function stopProtect(){ if (!protecting) return; protecting = false; ["copy","cu
 
 /* ---------- student result ---------- */
 function resultLookup(){
-  app.innerHTML = `<div class="home"><div class="hero"><div class="box">
-    <div class="logo">English <i>MF</i></div><p class="sub">See your result</p>
-    <form id="f"><div class="field"><label for="fn">First name</label><input id="fn" type="text" autocomplete="given-name"></div>
-    <div class="field"><label for="ln">Last name</label><input id="ln" type="text" autocomplete="family-name"></div>
-    <button class="pri" style="width:100%">Show my result</button></form><div id="out" style="margin-top:20px"></div></div></div>
-    <div class="homefoot"><a href="#">Start page</a></div></div>`;
-  $("#f").addEventListener("submit", async e => {
-    e.preventDefault();
-    const out = $("#out");
-    let recs;
-    if (CLOUD_URL) { out.innerHTML = `<p class="note">Looking…</p>`; try { recs = await Cloud.mine($("#fn").value.trim(), $("#ln").value.trim()); } catch { out.innerHTML = `<p class="err">${NET}</p>`; return; } }
-    else recs = Store.findByName($("#fn").value.trim(), $("#ln").value.trim());
-    if (!recs.length) { out.innerHTML = `<p class="err">No test found for this name.</p>`; return; }
-    out.innerHTML = recs.filter(r => r.status !== "in-progress").map(resultHtml).join("") || `<p class="note">This test is not finished yet.</p>`;
-  });
+  app.innerHTML = `<main class="reading-library">${libraryHeader()}<div class="test-setup">
+    <h1>My results</h1><p>Use the same name you entered when starting your test.</p>
+    <form id="f">${nameFields()}<button class="pri">Show results</button></form><div id="out" class="result-list" aria-live="polite"></div></div></main>`;
+  const form=$("#f"), out=$("#out");
+  async function find(){
+    const first=$("#fn").value.trim(), last=$("#ln").value.trim();
+    if (!first || !last) { out.textContent="Enter your first and last name."; return; }
+    rememberName(first,last);
+    let recs=Store.findByName(first,last);
+    if (CLOUD_URL) {
+      out.textContent="Looking up results…";
+      try { recs=await Cloud.mine(first,last); } catch { if (!recs.length) { out.textContent=NET; return; } }
+    }
+    out.innerHTML=recs.map(r=>r.practice || r.status!=="in-progress" ? resultHtml(r) : "").join("") ||
+      "<p>No results found for this name in this browser.</p>";
+  }
+  form.addEventListener("submit",e=>{e.preventDefault(); find();});
+  if (studentName.first && studentName.last) find();
 }
 
 /* ---------- teacher ---------- */
@@ -1821,12 +2044,18 @@ function toAuthoring(t){
 }
 const lines = a => (a||[]).map(x => String(x).trim()).filter(Boolean);
 function compile(t){
+  if (t.readingOnly) {
+    const format=t.entry.format;
+    t.reading.bands=format==="Basic"?null:format==="General Training"?GENERAL_READING_BANDS:DEFAULT_BANDS.reading;
+    t.bands={reading:t.reading.bands};
+  }
   SECS.forEach(s => { let n = 1;
     t[s].parts.forEach(p => {
-      if (s==="reading") p.passage = passageHtml(p.ptext);
+      if (s==="reading" && !p.formatted) p.passage = passageHtml(p.ptext);
       p.groups.forEach(g => { const first = n;
         if (g.options && g.type!=="tfng" && g.type!=="ynng") g.options = lines(g.options);
-        if (g.type==="gap"||g.type==="dropdown") {
+        if (g.type==="readingForm") n+=renumberReadingForm(g,n);
+        else if (g.type==="gap"||g.type==="dropdown") {
           const src = g.src || ""; let html = "", last = 0; g.answers = {};
           src.replace(/\[([^\]]*)\]/g, (m, a, off) => {
             html += textHtml(src.slice(last, off)) + "{" + n + "}"; last = off + m.length;
@@ -1847,14 +2076,25 @@ function compile(t){
 function problems(t){
   const p = [];
   if (!String(t.title||"").trim()) p.push("Give the test a name.");
-  if (![].concat(t.listening.audio||[]).filter(Boolean).length) p.push("Listening: upload the recording (MP3).");
-  SECS.forEach(s => {
+  if (t.readingOnly && (t.reading.seconds<60 || t.reading.seconds>10800)) p.push("Set a Reading timer between 1 and 180 minutes.");
+  if (!t.readingOnly && ![].concat(t.listening.audio||[]).filter(Boolean).length) p.push("Listening: upload the recording (MP3).");
+  (t.readingOnly?["reading"]:SECS).forEach(s => {
     const S2 = s==="listening" ? "Listening" : "Reading";
     if (!indexSection(t[s]).length) p.push(`${S2}: add questions.`);
     t[s].parts.forEach(part => {
-      if (s==="reading" && part.groups.length && !String(part.ptext||"").trim()) p.push(`Reading, ${part.title}: paste the passage text.`);
+      if (s==="reading" && part.groups.length && !String(part.formatted?htmlToText(part.passage):part.ptext||"").trim()) p.push(`Reading, ${part.title}: paste the passage text.`);
       part.groups.forEach(g => {
         const w = `${S2}, ${part.title}, ${g.title}`;
+        if (g.type==="readingForm") {
+          const dom=fragment(g.html).content;
+          for (const [n,keys] of Object.entries(g.answers)) {
+            if (!keys.length) continue;
+            const multi=g.multi.find(ns=>ns.includes(+n));
+            const selector=multi?`input[data-multi="${multi.join(",")}"]`:`input[type=radio][data-n="${n}"],select[data-n="${n}"] option`;
+            const values=[...dom.querySelectorAll(selector)].map(el=>norm(el.value)).filter(Boolean);
+            if (values.length && keys.some(key=>!values.includes(norm(key)))) p.push(`Question ${n}: use an answer from the available choices.`);
+          }
+        }
         if ((g.type==="gap"||g.type==="dropdown") && !Object.keys(g.answers||{}).length) p.push(`${w}: put each answer in [square brackets] in the text.`);
         if (g.type==="gap" && Object.values(g.answers||{}).some(a => !a.length)) p.push(`${w}: a gap has empty brackets.`);
         if ((g.type==="dropdown"||g.type==="match"||g.type==="multi") && (g.options||[]).length < 2) p.push(`${w}: add at least two options.`);
@@ -1868,7 +2108,7 @@ function problems(t){
       });
     });
   });
-  t.writing.tasks.forEach(x => { if (!String(x.ptext||"").trim()) p.push(`Writing, ${x.title}: write the task.`); });
+  if (!t.readingOnly) t.writing.tasks.forEach(x => { if (!String(x.ptext||"").trim()) p.push(`Writing, ${x.title}: write the task.`); });
   return p;
 }
 
@@ -1897,7 +2137,7 @@ async function teacherGate(next){
   app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">Teacher's room</p>
     <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
     <p class="err" id="err"></p><button class="pri" style="width:100%">Open</button></form>
-    ${CLOUD_URL ? "" : `<p class="note">Demo password: teacher</p>`}</div></div><div class="homefoot"><a href="#">Start page</a></div></div>`;
+    ${CLOUD_URL ? "" : `<p class="note">Local workspace password <strong>teacher</strong></p>`}</div></div><div class="homefoot"><a href="#">Start page</a></div></div>`;
   $("#f").addEventListener("submit", async e => { e.preventDefault();
     if (CLOUD_URL) {
       const b = $("#f button"); b.disabled = true; $("#err").textContent = "Checking…";
@@ -1907,14 +2147,13 @@ async function teacherGate(next){
     }
     if ($("#pw").value === TEACHER_PASSWORD) { teacherOk = true; try { sessionStorage.setItem("emf_t","1"); } catch {} next(); } else $("#err").textContent = "Wrong password."; });
 }
-const tHead = active => `<div class="thead"><span class="logo" style="font-size:28px">English <i>MF</i></span>
-  <nav class="tabsnav"><a href="#teacher" class="${active==="s"?"on":""}">Students</a><a href="#tests" class="${active==="t"?"on":""}">Tests</a></nav><span class="sp"></span><a href="#">Start page</a></div>`;
+const tHead = () => libraryHeader(true);
 
 /* ---------- tests page ---------- */
 function testsPage(){
   const list = Tests.list(), recs = Store.list().filter(r => !r.preview);
-  app.innerHTML = `<div class="tpage">${tHead("t")}
-    <div class="row" style="margin:0 0 16px"><a class="btnlike pri" href="#edit/new">New test</a>
+  app.innerHTML = `<div class="tpage">${tHead()}<h1>Full IELTS test files</h1>
+    <div class="row" style="margin:0 0 16px"><a class="btnlike pri" href="#edit/new">New full IELTS test</a>
       <a class="btnlike ghost" href="#import">Make a test from a book (PDF)</a>
       <label class="btnlike ghost"><input type="file" accept=".json,application/json" id="imp" hidden>Upload a test file</label></div>
     <div class="scroll"><table class="stack"><thead><tr><th>Test</th><th>Status</th><th>Questions</th><th>Students</th><th>Changed</th><th>Actions</th></tr></thead><tbody>
@@ -1941,7 +2180,7 @@ function testsPage(){
 function legacy(){
   let t = {}, a = {}; try { t = JSON.parse(localStorage.getItem("emf_tests")) || {}; a = JSON.parse(localStorage.getItem("emf_db")) || {}; } catch {}
   const have = Tests._all(), done = new Set(JSON.parse(localStorage.getItem("emf_moved") || "[]"));
-  return {tests: Object.values(t).filter(x => !x.demo && !have[x.id] && !done.has(x.id)), attempts: Object.values(a).filter(x => !x.sample && !x.preview && !done.has(x.id))};
+  return {tests: Object.values(t).filter(x => !x.demo && !have[x.id] && !done.has(x.id)), attempts: Object.values(a).filter(x => !x.sample && !x.preview && !x.practice && !done.has(x.id))};
 }
 function migrateHtml(){
   if (!CLOUD_URL) return "";
@@ -1988,6 +2227,170 @@ async function importTest(file){
   } catch (e) { $("#terr").textContent = e.message==="full" ? "The browser has no room left for this test." : "This file is not an English MF test file."; }
 }
 
+/* ---------- Reading test editor ---------- */
+let previewDraft = null;
+addEventListener("beforeunload",event=>{
+  if (E?.readingOnly && E.unsaved && $(".reading-editor")) event.preventDefault();
+});
+app.addEventListener("click",event=>{
+  const link=event.target.closest?.(".reading-editor a[href^='#']");
+  if (link && E?.unsaved && !confirm("Leave the editor without saving these changes?")) event.preventDefault();
+});
+function readingTemplate(id){
+  const t=blankTest();
+  t.reading = {seconds:1200,parts:[{title:"Passage 1",ptext:"",groups:[newGroup("gap")]}]};
+  return Object.assign(t,{id,title:"",readingOnly:true,status:"draft",
+    entry:{id,format:"Academic",category:"custom",categoryLabel:"Teacher-created Reading tests",available:true}});
+}
+async function readingEditor(id){
+  const hash=location.hash;
+  if (previewDraft && (previewDraft.id===id || id==="new")) {
+    E=previewDraft; previewDraft=null;
+  } else if (id==="new") {
+    E=readingTemplate(newId("r"));
+  } else {
+    loading("Loading test editor…");
+    try {
+      const entry=(await catalogEntries()).find(t=>t.id===id);
+      if (!entry?.available) throw new Error("Test unavailable");
+      const test=await loadReading(entry);
+      if (location.hash!==hash) return;
+      E=Object.assign(readingTemplate(id),{entry,title:entry.title,status:entry.status || "open",reading:test.reading});
+      E.reading.parts.forEach(p=>{ if (p.ptext==null) p.formatted=true; });
+    } catch {
+      if (location.hash===hash) readingError(()=>readingEditor(id),true,"Unable to open this test in the editor.");
+      return;
+    }
+  }
+  edSec="reading";
+  compile(E); renderEditor();
+  if (id==="new" && !E.title) $("#rename-reading").focus();
+}
+function editableTextNodes(root){
+  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{
+    acceptNode:n=>n.data.trim() && !n.parentElement?.closest(".num,select,textarea,button,script,style") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+  });
+  const nodes=[];
+  for (let n=walker.nextNode();n;n=walker.nextNode()) nodes.push(n);
+  return nodes;
+}
+function fragment(html){
+  const el=document.createElement("template"); el.innerHTML=html || "";
+  return el;
+}
+function fragmentEditor(path, html){
+  const el=fragment(html);
+  editableTextNodes(el.content).forEach((node,i)=>{
+    const span=document.createElement("span"); span.tabIndex=0;
+    span.setAttribute("contenteditable","plaintext-only"); span.dataset.textIndex=i;
+    span.textContent=node.data; node.replaceWith(span);
+  });
+  el.content.querySelectorAll("input,select").forEach(input=>input.disabled=true);
+  return `<div class="formatted-edit practice-content" data-fragment="${esc(path)}">${el.innerHTML}</div>`;
+}
+function bindFragments(root){
+  root.querySelectorAll("[data-fragment]").forEach(el=>{
+    let path=el.dataset.fragment, template=fragment(getP(E,path));
+    const nodes=editableTextNodes(template.content);
+    el.addEventListener("keydown",e=>{ if (e.key==="Enter") { e.preventDefault(); e.target.blur(); } });
+    el.addEventListener("input",e=>{
+      const node=nodes[e.target.dataset.textIndex];
+      if (!node) return;
+      const previous=node.data.trim();
+      node.data=e.target.textContent;
+      if (path.endsWith(".html")) template.content.querySelectorAll("select option").forEach(option=>{
+        if (option.value && option.textContent.trim()===previous) option.textContent=node.data.trim();
+      });
+      setP(E,path,template.innerHTML);
+      readingEditorDirty();
+    });
+  });
+}
+function readingEditorDirty(){
+  E.unsaved=true;
+  const el=$("#saved");
+  if (el) el.textContent="Unsaved changes";
+}
+function importedGroupEd(path,g,index,count){
+  const keys=Object.entries(g.answers).map(([n,answers])=>`<div class="field">
+    <label for="key_${n}">Question ${n} · accepted answers</label><input id="key_${n}" data-path="${path}.answers.${n}"
+      data-key-list="1" type="text" value="${esc(answers.join(" / "))}" placeholder="Leave empty if there is no key"></div>`).join("");
+  return `<div class="ecard g"><div class="ehead"><b>${esc(g.title)}</b><span class="sp"></span>
+    ${moveBtns(path.replace(/\.\d+$/,""),index,count,"question group")}</div>
+    <p class="help">Click text to edit it. Separate accepted alternatives with a slash.</p>
+    ${fragmentEditor(path+".html",g.html)}<div class="key-fields">${keys}</div></div>`;
+}
+function renumberReadingForm(g, first){
+  const numbers=Object.keys(g.answers).map(Number).sort((a,b)=>a-b);
+  if (numbers.every((n,i)=>n===first+i)) return numbers.length;
+  const mapping=Object.fromEntries(numbers.map((n,i)=>[n,first+i]));
+  const template=fragment(g.html);
+  template.content.querySelectorAll("[data-num],[data-n],[data-q],[data-multi]").forEach(el=>{
+    if (el.hasAttribute("data-num")) { el.dataset.num=mapping[el.dataset.num]; el.textContent=el.dataset.num; }
+    if (el.hasAttribute("data-n")) {
+      el.dataset.n=mapping[el.dataset.n];
+      if (el.hasAttribute("name")) el.name="q"+el.dataset.n;
+      if (el.hasAttribute("aria-label")) el.setAttribute("aria-label",el.getAttribute("aria-label").replace(/Question \d+/,"Question "+el.dataset.n));
+    }
+    if (el.hasAttribute("data-q")) el.dataset.q=el.dataset.q.split(" ").map(n=>mapping[n]).join(" ");
+    if (el.hasAttribute("data-multi")) el.dataset.multi=el.dataset.multi.split(",").map(n=>mapping[n]).join(",");
+  });
+  g.answers=Object.fromEntries(numbers.map(n=>[mapping[n],g.answers[n]]));
+  g.multi=g.multi.map(ns=>ns.map(n=>mapping[n]));
+  g.html=template.innerHTML;
+  return numbers.length;
+}
+function readingKeyCount(test){
+  const graded=scoreSection("reading",{},test);
+  return Object.values(graded.res).filter(r=>r.hasKey ?? !!r.key).length;
+}
+async function storeReadingDraft(status){
+  const test=compile(E);
+  const err=$("#reading-save-error");
+  const warnings=status==="open"?problems(test):[];
+  if (!test.title.trim() && !warnings.includes("Give the test a name.")) warnings.unshift("Enter a test name.");
+  if (warnings.length) { err.textContent=warnings[0]; err.focus(); return; }
+  const buttons=[...app.querySelectorAll(".edtop button")];
+  buttons.forEach(b=>b.disabled=true);
+  try {
+    const entry={...test.entry,title:test.title.trim(),status,revision:newId("rv"),
+      questions:indexSection(test.reading).length,minutes:test.reading.seconds/60,marked:readingKeyCount(test)};
+    await ReadingEdits.put(entry,test.reading);
+    if (E!==test || !$("#reading-save-error")) return;
+    Object.assign(E,{entry,status,title:entry.title,unsaved:false});
+    if (location.hash==="#reading-edit/new") history.replaceState(null,"","#reading-edit/"+E.id);
+    renderEditor();
+  } catch {
+    if (E===test && $("#reading-save-error")===err) err.textContent="Could not save this test in this browser.";
+  } finally { buttons.forEach(b=>b.disabled=false); }
+}
+function renderReadingEditor(){
+  const open=E.status==="open";
+  app.innerHTML=`<div class="ed reading-editor">${libraryHeader(true)}
+    <div class="editor-heading"><h1>${E.entry.revision || E.entry.source?"Edit Reading test":"New Reading test"}</h1>
+      <p class="note">${open?"Visible to students in this browser":"Draft · hidden from students"} · Changes are saved in this browser.</p></div>
+    <div class="edtop">
+      <div class="field"><label for="rename-reading">Test name</label><input type="text" id="rename-reading" data-path="title" value="${esc(E.title)}" maxlength="160"></div>
+      <div class="field"><label for="reading-format">Test type</label><select id="reading-format" data-path="entry.format">${["Academic","General Training","Basic"].map(k=>`<option ${E.entry.format===k?"selected":""}>${k}</option>`).join("")}</select></div>
+      <span class="note" id="saved" aria-live="polite">${E.unsaved?"Unsaved changes":E.entry.revision?"Saved":""}</span>
+      <button class="ghost" id="try">Preview</button><button class="ghost" id="save-reading">${open?"Save changes":"Save draft"}</button>
+      <button class="${open?"ghost":"pri"}" id="openbtn">${open?"Hide from students":"Show to students"}</button>
+    </div>
+    <p class="err" id="reading-save-error" role="alert" tabindex="-1"></p><div id="probs"></div><div id="edbody">${edSection()}</div></div>`;
+  bindEditor(); showProbs();
+  $("#save-reading").addEventListener("click",()=>storeReadingDraft(E.status));
+  $("#openbtn").addEventListener("click",()=>storeReadingDraft(open?"draft":"open"));
+  $("#try").addEventListener("click",async()=>{
+    const test=compile(E), error=problems(test)[0];
+    if (error) { $("#reading-save-error").textContent=error; return; }
+    await loadMedia(test);
+    if (E!==test || !$("#reading-save-error")) return;
+    previewDraft=test;
+    const rec={...newReadingAttempt(test,"",""),preview:true,testId:location.hash==="#reading-edit/new"?"new":test.id};
+    showReadingAttempt(structuredClone(test),rec,true);
+  });
+}
+
 /* ---------- test editor ---------- */
 let E = null, edSec = "listening", edTimer = null, probTimer = null;
 const TYPES = {gap:"Gap fill: type the answer", dropdown:"Gap fill: choose from a list", mcq:"Multiple choice: one answer", multi:"Multiple choice: several answers",
@@ -2022,16 +2425,20 @@ function editor(id){
   E = compile(toAuthoring(structuredClone(t)));
   if (!Array.isArray(E.listening.audio)) E.listening.audio = [].concat(E.listening.audio || []).filter(Boolean);
   E.listening.audioNames ||= E.listening.audio.map(a => String(a).startsWith("m_") ? "Recording" : a);
-  loadMedia(E).then(renderEditor);
+  const test=E, hash=location.hash;
+  loadMedia(test).then(()=>{ if (location.hash===hash && E===test) renderEditor(); });
 }
 function saveEditor(now_){
   clearTimeout(edTimer);
-  const go = () => { const ok = Tests.put(structuredClone(E)); const el = $("#saved"); if (el) el.textContent = ok ? "Saved" : "Not saved: the browser has no room left"; };
+  if (E.readingOnly) return readingEditorDirty();
+  const snapshot=structuredClone(E);
+  const go = () => { const ok = Tests.put(snapshot); const el = $("#saved"); if (el) el.textContent = ok ? "Saved" : "Not saved: the browser has no room left"; };
   if (now_) go(); else { const el = $("#saved"); if (el) el.textContent = "Saving…"; edTimer = setTimeout(go, 500); }
 }
 function renderEditor(){
+  if (E.readingOnly) return renderReadingEditor();
   const open = E.status === "open";
-  app.innerHTML = `<div class="ed"><div class="edtop"><a href="#tests">‹ Tests</a>
+  app.innerHTML = `<div class="ed"><div class="edtop"><a href="#teacher">‹ Manage tests</a>
       <input type="text" data-path="title" value="${esc(E.title)}" aria-label="Test name">
       <input type="text" data-path="code" value="${esc(E.code || "")}" placeholder="Access code (optional)" aria-label="Access code for students, optional" style="max-width:15em">
       <span class="note" id="saved">Saved</span>
@@ -2047,7 +2454,7 @@ function rerenderBody(){ const b = $("#edbody"); if (!b) return; const y = scrol
 function showProbs(){
   const el = $("#probs"); if (!el) return;
   const p = problems(E), nL = indexSection(E.listening).length, nR = indexSection(E.reading).length;
-  const info = `Listening: ${nL} questions. Reading: ${nR} questions.` + ((nL && nL!==40) || (nR && nR!==40) ? " A full IELTS test has 40 in each; scores are scaled to 40." : "");
+  const info = E.readingOnly ? `${nR} questions · ${readingKeyCount(E)} with an answer key` : `Listening: ${nL} questions. Reading: ${nR} questions.` + ((nL && nL!==40) || (nR && nR!==40) ? " A full IELTS test has 40 in each; scores are scaled to 40." : "");
   el.innerHTML = p.length ? `<div class="probs"><b>Before students can take this test:</b><ul>${p.slice(0,6).map(x => `<li>${esc(x)}</li>`).join("")}${p.length>6?`<li>and ${p.length-6} more</li>`:""}</ul><p class="help">${info}</p></div>` : `<p class="note">${info}</p>`;
 }
 const letters = n => Array.from({length:Math.max(n,0)}, (_, i) => L(i));
@@ -2059,6 +2466,7 @@ function imageField(path, key){
     `<label class="btnlike ghost mini" style="justify-self:start"><input type="file" accept="image/*" data-img="${path}" hidden>Add picture</label>`}</div>`;
 }
 function groupEd(P, g, gi, len){
+  if (g.type==="readingForm") return importedGroupEd(P,g,gi,len);
   let b = "";
   const linesField = (path, arr, label, help) => `<div class="field"><label>${label}</label><textarea data-path="${path}" data-lines="1" data-re="1" rows="${Math.max(3, (arr||[]).length+1)}">${optsText(arr)}</textarea>${help?`<p class="help">${help}</p>`:""}</div>`;
   if (g.type==="gap") b = `<div class="field"><label>Text with the answers in [square brackets]</label><textarea data-path="${P}.src" rows="7">${esc(g.src)}</textarea>
@@ -2090,8 +2498,9 @@ function groupEd(P, g, gi, len){
 function partEd(s, pi, p){
   const P = `${s}.parts.${pi}`, len = E[s].parts.length, what = s==="reading" ? "passage" : "part";
   return `<div class="ecard"><div class="ehead"><input type="text" data-path="${P}.title" value="${esc(p.title)}" aria-label="Name of this ${what}" style="font-weight:700;max-width:260px"><span class="sp"></span>${moveBtns(`${s}.parts`, pi, len, what)}</div>
-    ${s==="reading" ? `<div class="field"><label>Passage text</label><textarea data-path="${P}.ptext" rows="12">${esc(p.ptext)}</textarea>
-      <p class="help">Paste the text. Leave an empty line between paragraphs. A line that starts with # and a space becomes the heading.</p></div>` : ""}
+    ${s==="reading" ? p.formatted ? `<h3>Passage text</h3><p class="help">Click any paragraph or heading to edit it.</p>${fragmentEditor(P+".passage",p.passage)}`
+      : `<div class="field"><label for="passage_${pi}">Passage text</label><textarea id="passage_${pi}" data-path="${P}.ptext" rows="12">${esc(p.ptext)}</textarea>
+      <p class="help">Leave a blank line between paragraphs. Start a heading with # and a space.</p></div>` : ""}
     ${p.groups.map((g, gi) => groupEd(`${P}.groups.${gi}`, g, gi, p.groups.length)).join("")}
     <div class="row" style="margin-top:6px"><select id="nt_${s}_${pi}" aria-label="Type of questions to add">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select>
       <button class="mini" data-act="addg" data-path="${P}.groups" data-sel="nt_${s}_${pi}">+ Add questions</button></div></div>`;
@@ -2108,7 +2517,7 @@ function edSection(){
       ${L_.parts.map((p, pi) => partEd("listening", pi, p)).join("")}
       <button data-act="addpart" data-sec="listening">+ Add part</button>`;
   }
-  if (s==="reading") return `<div class="ecard"><div class="field"><label for="rs">Minutes for Reading</label><input type="number" id="rs" min="5" max="180" data-path="reading.seconds" data-scale="60" value="${Math.round(E.reading.seconds/60)}"></div></div>
+  if (s==="reading") return `<div class="ecard"><div class="field"><label for="rs">Minutes for Reading</label><input type="number" id="rs" min="${E.readingOnly?1:5}" max="180" data-path="reading.seconds" data-scale="60" value="${Math.round(E.reading.seconds/60)}"></div></div>
       ${E.reading.parts.map((p, pi) => partEd("reading", pi, p)).join("")}
       <button data-act="addpart" data-sec="reading">+ Add passage</button>`;
   return `<div class="ecard"><div class="field"><label for="ws">Minutes for Writing</label><input type="number" id="ws" min="5" max="180" data-path="writing.seconds" data-scale="60" value="${Math.round(E.writing.seconds/60)}"></div></div>
@@ -2120,20 +2529,22 @@ function edSection(){
 function edChanged(){ compile(E); saveEditor(); clearTimeout(probTimer); probTimer = setTimeout(() => { showProbs();
   document.querySelectorAll("#edbody .ecard.g").forEach(c => { const del = c.querySelector('[data-act="del"][data-what="question group"]'); if (!del) return; const g = getP(E, del.dataset.path + "." + del.dataset.i); const b = c.querySelector(".ehead b"); if (g && b) b.textContent = g.title; }); }, 400); }
 function bindEditor(root = app){
+  if (E.readingOnly) bindFragments(root);
   root.querySelectorAll("[data-sec]").forEach(b => b.addEventListener("click", () => {
     if (b.dataset.act === "addpart") { const s = b.dataset.sec, n = E[s].parts.length + 1; E[s].parts.push(s==="reading" ? {title:"Passage "+n, ptext:"", groups:[]} : {title:"Part "+n, groups:[]}); edChanged(); rerenderBody(); return; }
     edSec = b.dataset.sec; renderEditor(); }));
   root.querySelectorAll("[data-path]:not(button)").forEach(el => {
     const upd = () => {
       let v = el.value;
-      if (el.dataset.lines) v = v.split("\n");
+      if (el.dataset.keyList) v = v.split("/").map(x=>x.trim()).filter(Boolean);
+      else if (el.dataset.lines) v = v.split("\n");
       else if (el.type === "number") { v = Math.max(0, parseFloat(v) || 0); if (el.dataset.scale) v = Math.round(v * +el.dataset.scale); }
       setP(E, el.dataset.path, v); edChanged();
     };
     el.addEventListener(el.tagName === "SELECT" ? "change" : "input", upd);
     if (el.dataset.re) el.addEventListener("change", () => { compile(E); rerenderBody(); });
   });
-  root.querySelectorAll("[data-multi]").forEach(el => el.addEventListener("change", () => {
+  root.querySelectorAll("input[data-multi]:not(:disabled)").forEach(el => el.addEventListener("change", () => {
     setP(E, el.dataset.multi, [...root.querySelectorAll(`[data-multi="${el.dataset.multi}"]:checked`)].map(x => x.value)); edChanged(); rerenderBody(); }));
   root.querySelectorAll("button[data-act]").forEach(b => b.addEventListener("click", () => {
     const act = b.dataset.act, path = b.dataset.path, i = +b.dataset.i;
@@ -2157,7 +2568,7 @@ function bindEditor(root = app){
   if (aud) aud.addEventListener("change", async () => {
     for (const f of [...aud.files].sort((a, b) => a.name.localeCompare(b.name, undefined, {numeric:true}))) { const id = newId("m_"); await Media.put(id, f); E.listening.audio.push(id); E.listening.audioNames.push(f.name); }
     edChanged(); rerenderBody(); });
-  if (root === app) {
+  if (root === app && !E.readingOnly) {
     $("#try").addEventListener("click", () => {
       saveEditor(true);
       if (![].concat(E.listening.audio).length || !indexSection(E.listening).length || !indexSection(E.reading).length) {
@@ -2174,23 +2585,49 @@ function bindEditor(root = app){
 }
 
 /* ---------- students ---------- */
+let resultQuery="";
 function teacher(){
-  const rows = Store.list().filter(r => !r.preview);
-  app.innerHTML = `<div class="tpage">${tHead("s")}
-    <p class="note">Listening and Reading are marked automatically. Open a student to read the essays, give the Writing bands and release the result. ${CLOUD_URL ? "" : `<button class="ghost mini" id="reset">Clear student data</button>`}</p>
+  const rows=Store.list().filter(r=>!r.preview);
+  app.innerHTML = `<div class="tpage">${tHead()}<h1>Student results</h1>
+    <p class="note">Open an attempt to review Reading answers or grade Writing. Reading practice attempts are saved in this browser. ${CLOUD_URL ? "" : `<button class="ghost mini" id="reset">Clear student data</button>`}</p>
+    <div class="field result-search"><label for="student-search">Search by student name or test</label><input id="student-search" type="text" value="${esc(resultQuery)}"></div>
     <div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Test</th><th>Started</th><th>Status</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Overall</th><th>Left the page</th></tr></thead><tbody>
-    ${rows.map(r => { const tt = Tests.get(r.testId), z = {raw:0,total:0,band:0}, l = tt ? scoreSection("listening", r.ans.listening, tt) : z, rd = tt ? scoreSection("reading", r.ans.reading, tt) : z, g = r.grade;
+    ${rows.map(r => {
+      if (r.practice) return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b></td><td>${esc(r.testTitle)}</td>
+        <td>${fmtDate(r.startedAt)}</td><td>${r.status==="checked"?"Checked":"In progress"}</td><td>—</td>
+        <td>${r.readingGrade?readingSummary(r.readingGrade):"—"}</td><td>—</td><td>—</td><td>—</td></tr>`;
+      const tt = Tests.get(r.testId), z = {raw:0,total:0,band:0}, l = tt ? scoreSection("listening", r.ans.listening, tt) : z, rd = tt ? scoreSection("reading", r.ans.reading, tt) : z, g = r.grade;
       return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${tt?esc(tt.title):`<span class="note">deleted test</span>`}</td><td>${fmtDate(r.startedAt)}</td>
       <td>${r.status==="checked"?`<span class="pill ok">Checked</span>`:r.status==="submitted"?`<span class="pill wait">To check</span>`:`<span class="pill">In progress: ${esc(r.section)}</span>`}</td>
       <td>${l.raw}/${l.total} · ${l.band.toFixed(1)}</td><td>${rd.raw}/${rd.total} · ${rd.band.toFixed(1)}</td><td>${g?g.W.toFixed(1):"–"}</td><td>${g?`<b>${g.overall.toFixed(1)}</b>`:"–"}</td>
       <td>${r.leaves.length ? `<span class="bad">${r.leaves.length} ${r.leaves.length===1?"time":"times"}</span>` : "no"}</td></tr>`; }).join("")}
-    </tbody></table></div>${rows.length?"":`<p class="note">No students yet.</p>`}</div>`;
-  app.querySelectorAll("tr[data-id]").forEach(tr => { const open = () => student(tr.dataset.id); tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key==="Enter") open(); }); });
+    </tbody></table></div><p id="results-count" class="note" role="status"></p></div>`;
+  const tableRows=[...app.querySelectorAll("tr[data-id]")];
+  function filterResults(){
+    resultQuery=$("#student-search").value;
+    let visible=0;
+    tableRows.forEach(row=>{
+      const match=norm(row.cells[0].textContent+" "+row.cells[1].textContent).includes(norm(resultQuery));
+      row.classList.toggle("hidden",!match);
+      if (match) visible++;
+    });
+    $("#results-count").textContent=visible===0?"No matching attempts.":`${visible} ${visible===1?"attempt":"attempts"}`;
+  }
+  $("#student-search").addEventListener("input",filterResults);
+  filterResults();
+  tableRows.forEach(tr => { const open = () => { location.hash="teacher/result/"+tr.dataset.id; }; tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key==="Enter") open(); }); });
   $("#reset")?.addEventListener("click", () => { modal(`<h2>Clear student data?</h2><p>All attempts saved in this browser will be removed. Tests stay.</p><div class="row"><button class="danger" id="mYes">Clear</button><button id="mNo">Cancel</button></div>`);
     $("#mYes").addEventListener("click", () => { Store.reset(); closeModal(); teacher(); }); $("#mNo").addEventListener("click", closeModal); });
 }
 function student(id){
-  const r = Store.get(id), tt = r && Tests.get(r.testId); if (!r || !tt) return teacher();
+  const r=Store.get(id);
+  if (r?.practice) {
+    if (r.status==="checked") return readingResults(r,true);
+    app.innerHTML=`<main class="reading-library">${libraryHeader(true)}<h1>${esc(r.testTitle)}</h1>
+      <p>${esc(r.first)} ${esc(r.last)} is still working on this test.</p><a href="#teacher/results">All student results</a></main>`;
+    return;
+  }
+  const tt=r && Tests.get(r.testId); if (!tt) return teacher();
   setTest(tt);
   const l = scoreSection("listening", r.ans.listening), rd = scoreSection("reading", r.ans.reading), g = r.grade || {};
   const bandOpts = v => `<option value="">–</option>` + Array.from({length:19},(_,i)=>(18-i)*.5).map(b=>`<option value="${b}" ${v===b?"selected":""}>${b.toFixed(1)}</option>`).join("");
@@ -2211,7 +2648,7 @@ function student(id){
     <p class="err" id="rerr"></p>
     ${table(l,"Listening")}${table(rd,"Reading")}
     <p class="note">${esc(T.bands?.note || (l.total!==40||rd.total!==40 ? "Raw scores are scaled to 40 questions before conversion to a band." : ""))}</p></div>`;
-  $("#back").addEventListener("click", teacher);
+  $("#back").addEventListener("click", () => { location.hash="teacher/results"; });
   app.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => { const i = b.dataset.copy;
     navigator.clipboard.writeText(r.ans.writing?.[i]||"").then(()=>{ $("#c"+i).textContent = "Copied"; }).catch(()=>{ const sel = getSelection(), rg = document.createRange(); rg.selectNodeContents($("#e"+i)); sel.removeAllRanges(); sel.addRange(rg); $("#c"+i).textContent = "Text selected, press Ctrl+C"; }); }));
   const calc = () => { const t1 = parseFloat($("#g1").value), t2 = parseFloat($("#g2").value); if (isNaN(t1)||isNaN(t2)) return null;

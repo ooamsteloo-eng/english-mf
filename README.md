@@ -1,17 +1,18 @@
 # English MF
 
-English MF opens an IELTS Reading practice library with Academic, General Training and Basic tests from [Engnovate](https://engnovate.com/ielts-reading-tests/). Students can search by title, filter by series or test type, and complete timed practice on desktop or mobile. Progress and results stay in their browser. Results show which questions can be checked against published answer keys.
+English MF brings IELTS Reading practice and full IELTS mock tests into one catalog. Students open a test, enter their first and last names, and start when ready. **My results** shows saved and finished attempts under that name. Reading results can be filtered by correct, incorrect or unscored questions.
 
-Open the published site or serve the repository over HTTP for local development. The library loads its catalog from `reading/catalog.json` and fetches an individual test only when the student opens it.
+Open **Teacher workspace** to edit a Reading test from the catalog, create a new Reading or full IELTS test, import a PDF, or review **Student results**. Reading tests can be previewed, saved as drafts, shown to students, and hidden again. A Reading attempt retains the version it started with if the teacher edits the test.
 
-Assigned tests are available at `#assigned`. Teachers can create tests and grade student writing at `#teacher`. The original built-in demo is retired. A copy already stored in a browser remains available for its existing attempts.
+The static GitHub Pages version stores Reading edits, attempts, and results in the browser where they were made. An existing anonymous Reading attempt can be linked to a name when reopened. Full IELTS tests continue to support the optional shared storage below.
+
+Open the published site or serve the repository over HTTP for local development. The catalog loads from `reading/catalog.json` and the hosted Reading tests load individually when opened.
 
 `ocr/eng.traineddata.gz` is the English language data for the text recognition used by the PDF import (from the npm package @tesseract.js-data/eng, MIT; Tesseract data, Apache 2.0). It ships with the site because the page cannot download it from other sites.
 
 ## Shared storage on the teacher's Google account
 
-Without storage, tests and answers stay in the browser where they were made. With storage, everything lives
-in the Drive folder "English MF data" of the teacher's own Google account, and every student's browser works with it.
+Full IELTS tests and their attempts can use the Drive folder "English MF data" of the teacher's own Google account. This lets students access the same assigned tests from their own browsers.
 
 - `apps-script/Code.gs` is the storage: a Google Apps Script web app. The teacher creates it at script.new,
   pastes this file, sets `TEACHER_PASSWORD` in her copy only (the repository keeps `CHANGE-ME`), runs `setup`
