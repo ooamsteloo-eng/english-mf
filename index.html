@@ -122,6 +122,8 @@ a{color:var(--blue)}
 .card{max-width:620px;width:100%}
 .card ul{padding-left:20px}
 .card li{margin-bottom:6px}
+#sync{position:fixed;left:10px;bottom:10px;z-index:8;background:var(--bg);border:1px solid #d0d0d0;border-radius:8px;padding:6px 10px;font-size:13px;max-width:min(420px,90vw);box-shadow:0 2px 8px #0002}
+#sync.err{border-color:#c0392b;color:#c0392b}
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:9}
 .modal .in{background:var(--bg);border-radius:14px;padding:22px;max-width:440px;width:100%}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
@@ -277,7 +279,10 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--soft)}
 {
 const DEMO = JSON.parse(document.getElementById("test").textContent);
 let T = DEMO;
-const TEACHER_PASSWORD = "teacher"; // demo only: the real site checks the password on the server
+const TEACHER_PASSWORD = "teacher"; // only when the site has no shared storage (CLOUD_URL is empty)
+// The address of the storage script on the teacher's Google account (apps-script/Code.gs, deployed as a web app).
+// Empty: everything stays in this browser, as in the demo.
+const CLOUD_URL = "";
 const QTYPES = ["mcq","tfng","ynng","match"];
 const SECS = ["listening","reading"];
 const app = document.getElementById("app");
@@ -346,15 +351,17 @@ function roundBand(x){ const f = x - Math.floor(x); return Math.floor(x) + (f < 
    Demo: everything is kept in this browser (localStorage).
    Real site: the same functions call the server (Google Apps Script + Google Sheet). */
 let memDB = null;
+const DB_KEY = CLOUD_URL ? "emf_db_c" : "emf_db";
 const Store = {
-  _db(){ try { const v = JSON.parse(localStorage.getItem("emf_db")); if (v) return v; } catch {} return memDB || (memDB = seed()); },
-  _save(db){ memDB = db; try { localStorage.setItem("emf_db", JSON.stringify(db)); } catch {} },
+  _db(){ try { const v = JSON.parse(localStorage.getItem(DB_KEY)); if (v) return v; } catch {} return memDB || (memDB = CLOUD_URL ? {} : seed()); },
+  _save(db){ memDB = db; try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {} },
   list(){ return Object.values(this._db()).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)); },
   get(id){ return this._db()[id]; },
-  put(rec){ const db = this._db(); db[rec.id] = rec; this._save(db); },
+  put(rec){ rec.savedAt = now(); this.keep(rec); if (CLOUD_URL && !rec.preview) Cloud.pushAttempt(rec); },
+  keep(rec){ const db = this._db(); db[rec.id] = rec; this._save(db); }, // this browser only
   findByName(first,last){ const k = norm(first+" "+last); return this.list().filter(r => !r.preview && norm(r.first+" "+r.last)===k); },
   del(id){ const db = this._db(); delete db[id]; this._save(db); },
-  reset(){ memDB = null; try { localStorage.removeItem("emf_db"); localStorage.removeItem("emf_cur"); } catch {} }
+  reset(){ memDB = null; try { localStorage.removeItem(DB_KEY); localStorage.removeItem("emf_cur"); } catch {} }
 };
 let memCur = null;
 const Cur = { get(){ try { return localStorage.getItem("emf_cur") ?? memCur; } catch { return memCur; } },
@@ -1199,16 +1206,26 @@ async function route(){
   if (h === "import-pages") return teacherGate(pagesImportPage);
   if (h.startsWith("edit/")) return teacherGate(() => editor(decodeURIComponent(h.slice(5))));
   if (h === "result") return resultLookup();
-  const id = Cur.get(), rec = id && Store.get(id), t = rec && Tests.get(rec.testId);
-  if (rec && rec.status === "in-progress" && t) { await useTest(t); S = rec; return resume(); }
+  const id = Cur.get(), rec = id && Store.get(id), t = rec && (rec.preview || !CLOUD_URL ? Tests.get(rec.testId) : Open.get(rec.testId));
+  if (rec && rec.status === "in-progress" && t) { if (CLOUD_URL) loading("Loading the test…"); await useTest(t); S = rec; return resume(); }
   home();
 }
 addEventListener("hashchange", route);
 
 /* ---------- home ---------- */
-function home(){
+function loading(msg){ app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">${esc(msg)}</p></div></div></div>`; }
+async function home(){
   S = null;
-  const open = Tests.list().filter(t => t.status === "open");
+  let open;
+  if (CLOUD_URL) {
+    loading("Loading…");
+    try { open = (await api("openTests")).tests.map(x => ({id: x.id, title: x.title, code: x.hasCode ? "*" : ""})); }
+    catch {
+      app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo" id="logo">English <i>MF</i></div>
+        <p class="err">${NET}</p><div class="row"><button class="pri" id="again">Try again</button></div></div></div></div>`;
+      $("#again").addEventListener("click", home); teacherDoor(); return;
+    }
+  } else open = Tests.list().filter(t => t.status === "open");
   app.innerHTML = `<div class="home"><div class="hero"><div class="box">
     <div class="logo" id="logo">English <i>MF</i></div>
     <p class="sub">IELTS Academic mock test · Listening, Reading, Writing</p>
@@ -1220,32 +1237,53 @@ function home(){
       <p class="err" id="err"></p>
       <button class="pri" style="width:100%">Start the test</button>
     </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div></div></div></div>`;
-  // the teacher's room opens with three quick clicks on the name of the site, or at the address ending in #teacher
-  let clicks = 0, clickT = 0;
-  $("#logo").addEventListener("click", () => { clicks = now() - clickT < 600 ? clicks + 1 : 1; clickT = now(); if (clicks >= 3) location.hash = "teacher"; });
+  teacherDoor();
   if (!open.length) return;
-  const chosen = () => open.length > 1 ? Tests.get($("#tt").value) : open[0];
+  const chosen = () => open.length > 1 ? open.find(x => x.id === $("#tt").value) : open[0];
   const showCode = () => $("#codef").classList.toggle("hidden", !String(chosen()?.code || "").trim());
   $("#tt")?.addEventListener("change", showCode); showCode();
   $("#f").addEventListener("submit", async e => {
     e.preventDefault();
     const first = $("#fn").value.trim(), last = $("#ln").value.trim(), t = chosen();
     if (!first || !last) { $("#err").textContent = "Please enter your first name and last name."; return; }
+    if (CLOUD_URL) return cloudStart(first, last, t);
     const mine = Store.findByName(first, last), here = mine.find(r => r.testId === t.id);
     if (here && here.status === "in-progress") { await useTest(t); S = here; Cur.set(here.id); return resume(); }
-    if (here) { // one attempt only: show where this test stands instead of starting again
-      $("#f").classList.add("hidden");
-      $("#out").innerHTML = `<p>${esc(first)}, you have already taken this test.</p>${mine.filter(r => r.status !== "in-progress").map(resultHtml).join("")}
-        <div class="row"><button class="ghost" id="back">Back</button></div>`;
-      $("#back").addEventListener("click", home); return;
-    }
+    if (here) return taken(first, mine);
     const code = String(t.code || "").trim();
     if (code && norm($("#code").value) !== norm(code)) { $("#err").textContent = "The access code is not right. Please ask your teacher for it."; return; }
     startAttempt(t, first, last, false);
   });
 }
+// the teacher's room opens with three quick clicks on the name of the site, or at the address ending in #teacher
+function teacherDoor(){
+  let clicks = 0, clickT = 0;
+  $("#logo")?.addEventListener("click", () => { clicks = now() - clickT < 600 ? clicks + 1 : 1; clickT = now(); if (clicks >= 3) location.hash = "teacher"; });
+}
+// one attempt only: show where this test stands instead of starting again
+function taken(first, mine){
+  $("#f").classList.add("hidden");
+  $("#out").innerHTML = `<p>${esc(first)}, you have already taken this test.</p>${mine.filter(r => r.status !== "in-progress").map(resultHtml).join("")}
+    <div class="row"><button class="ghost" id="back">Back</button></div>`;
+  $("#back").addEventListener("click", home);
+}
+async function cloudStart(first, last, t){
+  const btn = $("#f button.pri"), err = $("#err"), wait = m => { btn.disabled = true; btn.textContent = m; err.textContent = ""; };
+  const fail = m => { err.textContent = m; btn.disabled = false; btn.textContent = "Start the test"; };
+  wait("Checking…");
+  try {
+    const mine = await Cloud.mine(first, last), here = mine.find(r => r.testId === t.id);
+    if (here && here.status !== "in-progress") return taken(first, mine);
+    let j;
+    try { j = await api("getTest", {id: t.id, code: $("#code").value, first, last}); }
+    catch (e) { return fail(e.code === "code" ? "The access code is not right. Please ask your teacher for it." : e.code === "closed" ? "This test is closed now. Please ask your teacher." : NET); }
+    Open.put(j.test); wait("Loading the recordings…");
+    if (here) { await useTest(j.test); delete here.testTitle; S = here; Store.keep(here); Cur.set(here.id); return resume(); }
+    startAttempt(j.test, first, last, false);
+  } catch { fail(NET); }
+}
 function resultHtml(r){
-  const tt = Tests.get(r.testId), head = `<h3 style="margin-top:18px">${esc(tt?.title || "Test")}</h3>`;
+  const tt = Tests.get(r.testId), head = `<h3 style="margin-top:18px">${esc(tt?.title || r.testTitle || "Test")}</h3>`;
   if (r.status !== "checked") return head + `<p><span class="pill wait">Not checked yet</span></p><p class="note">Your teacher has not checked this test yet. Please come back later.</p>`;
   const g = r.grade;
   return head + `<div class="bands">${[["Listening",g.L],["Reading",g.R],["Writing",g.W],["Overall",g.overall]].map(([k,v])=>`<div><small>${k}</small><b>${v.toFixed(1)}</b></div>`).join("")}</div>
@@ -1289,7 +1327,7 @@ document.addEventListener("click", e => { if (e.target.closest?.("#exitb, .top .
 function leaveNow(){
   clearInterval(tick); try { audio.pause(); } catch {} stopProtect(); closeModal();
   if (S && S.status === "in-progress" && !S.preview) { (S.exits ||= []).push({t: now(), s: S.section}); save(); }
-  Cur.set(null); S = null;
+  Cur.set(null); S = null; if (CLOUD_URL) Sync.flush();
   if (location.hash) location.hash = ""; else home();
 }
 function exitExam(){
@@ -1509,9 +1547,12 @@ function resultLookup(){
     <div class="field"><label for="ln">Last name</label><input id="ln" type="text" autocomplete="family-name"></div>
     <button class="pri" style="width:100%">Show my result</button></form><div id="out" style="margin-top:20px"></div></div></div>
     <div class="homefoot"><a href="#">Start page</a></div></div>`;
-  $("#f").addEventListener("submit", e => {
+  $("#f").addEventListener("submit", async e => {
     e.preventDefault();
-    const recs = Store.findByName($("#fn").value.trim(), $("#ln").value.trim()), out = $("#out");
+    const out = $("#out");
+    let recs;
+    if (CLOUD_URL) { out.innerHTML = `<p class="note">Looking…</p>`; try { recs = await Cloud.mine($("#fn").value.trim(), $("#ln").value.trim()); } catch { out.innerHTML = `<p class="err">${NET}</p>`; return; } }
+    else recs = Store.findByName($("#fn").value.trim(), $("#ln").value.trim());
     if (!recs.length) { out.innerHTML = `<p class="err">No test found for this name.</p>`; return; }
     out.innerHTML = recs.filter(r => r.status !== "in-progress").map(resultHtml).join("") || `<p class="note">This test is not finished yet.</p>`;
   });
@@ -1524,22 +1565,119 @@ function resultLookup(){
 let memTests = null;
 const Tests = {
   _all(){
-    let v = null; try { v = JSON.parse(localStorage.getItem("emf_tests")); } catch {}
+    let v = null; try { v = JSON.parse(localStorage.getItem(TESTS_KEY)); } catch {}
     if (!v) v = memTests;
-    if (!v) { v = {[DEMO.id]: {...structuredClone(DEMO), status:"open", demo:true, updatedAt:now()}}; this._save(v); }
+    if (!v) { v = CLOUD_URL ? {} : {[DEMO.id]: {...structuredClone(DEMO), status:"open", demo:true, updatedAt:now()}}; this._save(v); }
     return v;
   },
-  _save(v){ memTests = v; try { localStorage.setItem("emf_tests", JSON.stringify(v)); return true; } catch { return false; } },
+  _save(v){ memTests = v; try { localStorage.setItem(TESTS_KEY, JSON.stringify(v)); return true; } catch { return !!CLOUD_URL; } },
   list(){ return Object.values(this._all()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
   get(id){ return this._all()[id]; },
-  put(t){ const v = this._all(); t.updatedAt = now(); v[t.id] = t; return this._save(v); },
-  del(id){ const v = this._all(); delete v[id]; this._save(v); }
+  put(t){ const v = this._all(); t.updatedAt = now(); delete t.forStudent; v[t.id] = t; const ok = this._save(v); if (CLOUD_URL) Cloud.pushTest(t.id); return ok; },
+  del(id){ const v = this._all(); delete v[id]; this._save(v); if (CLOUD_URL) Cloud.deleteTest(id); }
 };
+const TESTS_KEY = CLOUD_URL ? "emf_tests_c" : "emf_tests";
+// what a student's browser keeps of the tests it opened: without the answer keys
+const Open = {
+  _all(){ try { return JSON.parse(localStorage.getItem("emf_open_c")) || {}; } catch { return {}; } },
+  get(id){ return this._all()[id]; },
+  put(t){ const v = this._all(); v[t.id] = t; try { localStorage.setItem("emf_open_c", JSON.stringify(v)); } catch {} }
+};
+/* ---------- shared storage on the teacher's Google account ----------
+   When CLOUD_URL is set, tests, recordings, pictures and students' answers live in the teacher's Google Drive.
+   This browser keeps a copy to work from and sends every change there; nothing is shared openly. */
+let teacherPw = ""; try { teacherPw = sessionStorage.getItem("emf_pw") || ""; } catch {}
+async function api(action, data = {}, asTeacher = false){
+  const body = JSON.stringify({action, ...data, ...(asTeacher ? {pw: teacherPw} : {})});
+  let r;
+  try { r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body, keepalive: body.length < 60000}); }
+  catch (e) { throw Object.assign(new Error("no connection"), {code:"net"}); }
+  let j; try { j = await r.json(); } catch { throw Object.assign(new Error("the storage did not answer properly"), {code:"bad answer"}); }
+  if (!j.ok) throw Object.assign(new Error(j.error || "storage error"), {code: j.error});
+  return j;
+}
+const NET = "Could not reach the test storage. Please check the internet connection and try again.";
+const Sync = {
+  q: new Map(), busy: false, timer: null, err: "", el: null,
+  add(key, fn, delay = 0){ const old = this.q.get(key), due = now() + delay; this.q.set(key, {fn, due: old ? Math.min(old.due, due) : due}); this.kick(); },
+  has(key){ return this.q.has(key); },
+  drop(key){ this.q.delete(key); this.kick(); },
+  flush(){ for (const x of this.q.values()) x.due = now(); this.kick(); },
+  kick(){
+    clearTimeout(this.timer); this.show();
+    if (this.busy || !this.q.size) return;
+    const next = Math.min(...[...this.q.values()].map(x => x.due));
+    this.timer = setTimeout(() => this.run(), Math.max(0, next - now()));
+  },
+  async run(){
+    if (this.busy) return;
+    const first = [...this.q.entries()].sort((a, b) => a[1].due - b[1].due)[0];
+    if (!first || first[1].due > now()) return this.kick();
+    const [key, x] = first; this.busy = true; this.q.delete(key); this.show();
+    try { await x.fn(); this.err = ""; }
+    catch (e) {
+      if (!this.q.has(key)) this.q.set(key, {fn: x.fn, due: now() + 10000});
+      this.err = e.code === "password" ? "The storage did not accept the teacher's password. Please open the teacher's room again." :
+        teacherOk ? `Not saved to the storage yet (${e.message}). Trying again…` : "No connection: your answers are kept on this computer and will be sent when the connection is back.";
+    }
+    this.busy = false; this.kick();
+  },
+  show(){
+    if (!this.el) { this.el = document.createElement("div"); this.el.id = "sync"; this.el.setAttribute("role", "status"); document.body.append(this.el); }
+    const n = this.q.size + (this.busy ? 1 : 0);
+    const msg = this.err || (teacherOk && n ? `Saving to the storage… ${n} left` : "");
+    this.el.textContent = msg; this.el.hidden = !msg; this.el.classList.toggle("err", !!this.err);
+  }
+};
+addEventListener("pagehide", () => Sync.flush());
+const b64 = blob => blobToData(blob).then(u => u.slice(u.indexOf(",") + 1));
+const fromB64 = s => { const bin = atob(s), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; };
+const CHUNK = 4 * 1024 * 1024;
+const Cloud = {
+  sent: {},
+  pushTest(id){ Sync.drop("dt:" + id); Sync.add("t:" + id, async () => { const t = Tests.get(id); if (t) await api("putTest", {test: t}, true); }, 2000); },
+  deleteTest(id){ Sync.drop("t:" + id); Sync.add("dt:" + id, () => api("deleteTest", {id}, true)); },
+  pushMedia(id){ Sync.add("m:" + id, async () => {
+    const b = await Media.get(id); if (!b) return;
+    const parts = Math.max(1, Math.ceil(b.size / CHUNK));
+    for (let i = 0; i < parts; i++) await api("putMedia", {id, part: i, parts, mime: b.type || "", data: await b64(b.slice(i * CHUNK, (i + 1) * CHUNK))}, true);
+  }); },
+  // a student's answers go at once when the section or status changes, otherwise at most every 15 seconds
+  pushAttempt(rec){
+    const sig = rec.status + "|" + rec.section;
+    Sync.add("a:" + rec.id, async () => { const r = Store.get(rec.id); if (!r || r.preview) return;
+      const s2 = r.status + "|" + r.section; await api("putAttempt", {attempt: r}, teacherOk); this.sent[r.id] = s2; }, this.sent[rec.id] === sig ? 15000 : 0);
+  },
+  async media(id){
+    const chunks = []; let parts = 1, mime = "";
+    for (let i = 0; i < parts; i++) { const j = await api("getMedia", {id, part: i}, teacherOk); parts = j.parts || 1; mime = j.mime || mime; chunks.push(fromB64(j.data)); }
+    return new Blob(chunks, {type: mime});
+  },
+  // the student's own attempts: what the storage has, joined with what this browser saved later
+  async mine(first, last){
+    const j = await api("findAttempts", {first, last}), by = {};
+    j.attempts.forEach(r => { by[r.id] = r; });
+    Store.findByName(first, last).forEach(r => { if (!by[r.id] || (r.savedAt || 0) > (by[r.id].savedAt || 0)) by[r.id] = {...r, testTitle: by[r.id]?.testTitle}; });
+    return Object.values(by).sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
+  },
+  // the teacher's copy of everything; changes not sent yet stay as they are here
+  async pull(){
+    let j; try { j = await api("teacherData", {}, true); } catch (e) { return e.code === "password" || e.code === "password not set" ? e.code : "net"; }
+    const tv = {}, lt = Tests._all(); j.tests.forEach(t => { tv[t.id] = t; });
+    for (const k of Sync.q.keys()) { if (k.startsWith("t:") && lt[k.slice(2)]) tv[k.slice(2)] = lt[k.slice(2)]; if (k.startsWith("dt:")) delete tv[k.slice(3)]; }
+    Tests._save(tv);
+    const av = {}, la = Store._db(); j.attempts.forEach(r => { av[r.id] = r; });
+    for (const [id, r] of Object.entries(la)) if (r.preview || Sync.has("a:" + id) || (r.savedAt || 0) > (av[id]?.savedAt || 0)) av[id] = r;
+    Store._save(av);
+    return "ok";
+  }
+};
+
 const MEDIA = {};
 const Media = {
   _db: null,
   open(){ return this._db ||= new Promise((res, rej) => { const r = indexedDB.open("emf_media", 1); r.onupgradeneeded = () => r.result.createObjectStore("m"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
-  async put(id, blob){ const db = await this.open(); await new Promise((res, rej) => { const tx = db.transaction("m","readwrite"); tx.objectStore("m").put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); MEDIA[id] = URL.createObjectURL(blob); return id; },
+  async put(id, blob, here){ const db = await this.open(); await new Promise((res, rej) => { const tx = db.transaction("m","readwrite"); tx.objectStore("m").put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); MEDIA[id] = URL.createObjectURL(blob); if (CLOUD_URL && !here && /^m_\w+$/.test(id)) Cloud.pushMedia(id); return id; },
   async get(id){ const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction("m").objectStore("m").get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
   async del(id){ try { const db = await this.open(); await new Promise(res => { const tx = db.transaction("m","readwrite"); tx.objectStore("m").delete(id); tx.oncomplete = res; tx.onerror = res; }); } catch {} if (MEDIA[id]) { try { URL.revokeObjectURL(MEDIA[id]); } catch {} delete MEDIA[id]; } }
 };
@@ -1553,8 +1691,13 @@ function mediaIds(t){
   t.writing?.tasks?.forEach(x => add(x.image));
   return ids;
 }
+async function mediaBlob(id){
+  let b = null; try { b = await Media.get(id); } catch {}
+  if (!b && CLOUD_URL) { b = await Cloud.media(id); try { await Media.put(id, b, true); } catch {} }
+  return b;
+}
 async function loadMedia(t){
-  for (const id of mediaIds(t)) if (!MEDIA[id]) { try { const b = await Media.get(id); if (b) MEDIA[id] = URL.createObjectURL(b); } catch {} }
+  for (const id of mediaIds(t)) if (!MEDIA[id]) { try { const b = await mediaBlob(id); if (b) MEDIA[id] = URL.createObjectURL(b); } catch {} }
 }
 
 /* ---------- authoring format ----------
@@ -1645,13 +1788,25 @@ async function startAttempt(t, first, last, preview){
 /* ---------- teacher login ---------- */
 let teacherOk = false;
 try { teacherOk = sessionStorage.getItem("emf_t") === "1"; } catch {}
-function teacherGate(next){
+async function teacherGate(next){
+  if (teacherOk && CLOUD_URL) {
+    if (!Tests.list().length) loading("Loading the tests and students…");
+    const r = await Cloud.pull();
+    if (r === "ok" || r === "net") { if (r === "net") { Sync.err = "Could not reach the storage. You are seeing the copy kept in this browser."; Sync.show(); } return next(); }
+    teacherOk = false; try { sessionStorage.removeItem("emf_t"); sessionStorage.removeItem("emf_pw"); } catch {}
+  }
   if (teacherOk) return next();
   app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">Teacher's room</p>
     <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
     <p class="err" id="err"></p><button class="pri" style="width:100%">Open</button></form>
-    <p class="note">Demo password: teacher</p></div></div><div class="homefoot"><a href="#">Start page</a></div></div>`;
-  $("#f").addEventListener("submit", e => { e.preventDefault();
+    ${CLOUD_URL ? "" : `<p class="note">Demo password: teacher</p>`}</div></div><div class="homefoot"><a href="#">Start page</a></div></div>`;
+  $("#f").addEventListener("submit", async e => { e.preventDefault();
+    if (CLOUD_URL) {
+      const b = $("#f button"); b.disabled = true; $("#err").textContent = "Checking…";
+      teacherPw = $("#pw").value; const r = await Cloud.pull(); b.disabled = false;
+      if (r !== "ok") { teacherPw = ""; $("#err").textContent = r === "password" ? "Wrong password." : r === "password not set" ? "The storage script has no password yet. Set TEACHER_PASSWORD in it and deploy a new version." : NET; return; }
+      teacherOk = true; try { sessionStorage.setItem("emf_t","1"); sessionStorage.setItem("emf_pw", teacherPw); } catch {} Sync.show(); return next();
+    }
     if ($("#pw").value === TEACHER_PASSWORD) { teacherOk = true; try { sessionStorage.setItem("emf_t","1"); } catch {} next(); } else $("#err").textContent = "Wrong password."; });
 }
 const tHead = active => `<div class="thead"><span class="logo" style="font-size:28px">English <i>MF</i></span>
@@ -1672,7 +1827,8 @@ function testsPage(){
       <td><div class="row" style="margin:0;gap:6px"><a class="btnlike mini" href="#edit/${esc(t.id)}">Edit</a><button class="mini ghost" data-dup="${esc(t.id)}">Copy</button><button class="mini ghost" data-exp="${esc(t.id)}">Download</button><button class="mini ghost" data-del="${esc(t.id)}">Delete</button></div></td></tr>`; }).join("")}
     </tbody></table></div>${list.length?"":`<p class="note">No tests yet. Press “New test” to make one.</p>`}
     <p class="note">Students can choose only tests that are open. “Download” saves a test as one file, with its recordings and pictures, to keep a copy or move it to another computer.</p>
-    <p class="err" id="terr"></p></div>`;
+    <p class="err" id="terr"></p>${migrateHtml()}</div>`;
+  $("#mig")?.addEventListener("click", migrate);
   app.querySelectorAll("[data-dup]").forEach(b => b.addEventListener("click", () => {
     const t = structuredClone(Tests.get(b.dataset.dup)); t.id = newId("t"); t.title = "Copy of " + t.title; t.status = "draft"; delete t.demo; Tests.put(t); testsPage(); }));
   app.querySelectorAll("[data-exp]").forEach(b => b.addEventListener("click", () => exportTest(b.dataset.exp)));
@@ -1682,6 +1838,26 @@ function testsPage(){
       <div class="row"><button class="danger" id="mYes">Delete</button><button id="mNo">Cancel</button></div>`);
     $("#mYes").addEventListener("click", () => { Tests.del(t.id); closeModal(); testsPage(); }); $("#mNo").addEventListener("click", closeModal); }));
   $("#imp").addEventListener("change", e => { const f = e.target.files[0]; if (f) importTest(f); });
+}
+// tests and answers saved in this browser before the shared storage was switched on
+function legacy(){
+  let t = {}, a = {}; try { t = JSON.parse(localStorage.getItem("emf_tests")) || {}; a = JSON.parse(localStorage.getItem("emf_db")) || {}; } catch {}
+  const have = Tests._all(), done = new Set(JSON.parse(localStorage.getItem("emf_moved") || "[]"));
+  return {tests: Object.values(t).filter(x => !x.demo && !have[x.id] && !done.has(x.id)), attempts: Object.values(a).filter(x => !x.sample && !x.preview && !done.has(x.id))};
+}
+function migrateHtml(){
+  if (!CLOUD_URL) return "";
+  const l = legacy(); if (!l.tests.length && !l.attempts.length) return "";
+  return `<div class="card" style="margin-top:16px"><p><b>Saved in this browser only:</b> ${l.tests.length} test${l.tests.length===1?"":"s"}${l.attempts.length?` and ${l.attempts.length} student attempt${l.attempts.length===1?"":"s"}`:""}, made before the shared storage was switched on.</p>
+    <div class="row"><button class="pri" id="mig">Move them to the storage</button></div></div>`;
+}
+async function migrate(){
+  const l = legacy(), done = new Set(JSON.parse(localStorage.getItem("emf_moved") || "[]"));
+  $("#mig").disabled = true;
+  for (const t of l.tests) { for (const id of mediaIds(t)) { try { const b = await Media.get(id); if (b) Cloud.pushMedia(id); } catch {} } Tests.put(structuredClone(t)); done.add(t.id); }
+  for (const r of l.attempts) { Store.put(structuredClone(r)); done.add(r.id); }
+  try { localStorage.setItem("emf_moved", JSON.stringify([...done])); } catch {}
+  testsPage();
 }
 let viewerDl = null; // inside the Claude viewer, files are saved through its downloads service
 try { window.claude?.use?.("downloads")?.then(d => { viewerDl = d; }).catch(() => {}); } catch {}
@@ -1694,7 +1870,7 @@ function dataToBlob(url){
 }
 async function exportTest(id){
   const t = Tests.get(id), media = {};
-  for (const mid of mediaIds(t)) { try { const b = await Media.get(mid); if (b) media[mid] = await blobToData(b); } catch {} }
+  for (const mid of mediaIds(t)) { try { const b = await mediaBlob(mid); if (b) media[mid] = await blobToData(b); } catch {} }
   const data = JSON.stringify({format:"english-mf-test", version:1, test:t, media}), filename = (String(t.title).replace(/[^\w\- ]+/g, "").trim() || "test") + ".json";
   if (viewerDl) { try { await viewerDl.save({filename, data}); } catch {} return; }
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], {type:"application/json"}));
@@ -1903,7 +2079,7 @@ function bindEditor(root = app){
 function teacher(){
   const rows = Store.list().filter(r => !r.preview);
   app.innerHTML = `<div class="tpage">${tHead("s")}
-    <p class="note">Listening and Reading are marked automatically. Open a student to read the essays, give the Writing bands and release the result. <button class="ghost mini" id="reset">Clear student data</button></p>
+    <p class="note">Listening and Reading are marked automatically. Open a student to read the essays, give the Writing bands and release the result. ${CLOUD_URL ? "" : `<button class="ghost mini" id="reset">Clear student data</button>`}</p>
     <div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Test</th><th>Started</th><th>Status</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Overall</th><th>Left the page</th></tr></thead><tbody>
     ${rows.map(r => { const tt = Tests.get(r.testId), z = {raw:0,total:0,band:0}, l = tt ? scoreSection("listening", r.ans.listening, tt) : z, rd = tt ? scoreSection("reading", r.ans.reading, tt) : z, g = r.grade;
       return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${tt?esc(tt.title):`<span class="note">deleted test</span>`}</td><td>${fmtDate(r.startedAt)}</td>
@@ -1912,7 +2088,7 @@ function teacher(){
       <td>${r.leaves.length ? `<span class="bad">${r.leaves.length} ${r.leaves.length===1?"time":"times"}</span>` : "no"}</td></tr>`; }).join("")}
     </tbody></table></div>${rows.length?"":`<p class="note">No students yet.</p>`}</div>`;
   app.querySelectorAll("tr[data-id]").forEach(tr => { const open = () => student(tr.dataset.id); tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key==="Enter") open(); }); });
-  $("#reset").addEventListener("click", () => { modal(`<h2>Clear student data?</h2><p>All attempts saved in this browser will be removed. Tests stay. The sample student will come back.</p><div class="row"><button class="danger" id="mYes">Clear</button><button id="mNo">Cancel</button></div>`);
+  $("#reset")?.addEventListener("click", () => { modal(`<h2>Clear student data?</h2><p>All attempts saved in this browser will be removed. Tests stay. The sample student will come back.</p><div class="row"><button class="danger" id="mYes">Clear</button><button id="mNo">Cancel</button></div>`);
     $("#mYes").addEventListener("click", () => { Store.reset(); closeModal(); teacher(); }); $("#mNo").addEventListener("click", closeModal); });
 }
 function student(id){
@@ -1947,7 +2123,7 @@ function student(id){
     r.grade = {...c, L:l.band, R:rd.band, Lraw:l.raw, Ltotal:l.total, Rraw:rd.raw, Rtotal:rd.total, at:now()}; r.status = "checked"; Store.put(r); student(id); });
 }
 
-window.EMF = {openPdf, pageText, parseKey, buildFromText, pickMp3}; // for automated checks
+window.EMF = {openPdf, pageText, parseKey, buildFromText, pickMp3, Tests, Store, Media, Sync, Cloud, Open}; // for automated checks
 route();
 }
 </script>
