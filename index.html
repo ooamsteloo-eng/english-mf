@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>English MF</title>
+<meta name="claude:search" content="A computer-based mock IELTS Academic test site named English MF: a student enters their name and takes Listening, Reading and Writing with timers, question navigation and autosave. A teacher page lists every student's answers, auto-scores Listening and Reading into IELTS bands, and lets the teacher grade Writing and release results. Clean minimalist white interface, works on phone and computer; a prototype with a short demo test.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#111418,#e9edf3);--mut:light-dark(#5d6672,#9aa4b2);
+--line:light-dark(#dfe3e8,#262c36);--soft:light-dark(#f2f4f7,#171c24);--bar:light-dark(#111418,#05070a);
+--blue:light-dark(#0a5cff,#5b93ff);--ok:light-dark(#00804a,#3ccf8a);--bad:light-dark(#d4211a,#ff6b61);--amber:#ffb400}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0 0 10px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:8px 18px;font-weight:600;background:var(--soft)}
+button.pri{background:var(--blue);color:#fff}
+button.ghost{background:transparent;border:1px solid var(--line)}
+button.danger{background:var(--bad);color:#fff}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+input[type=text],input[type=password],select,textarea{font-size:16px;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg)}
+input[type=text]:focus,input[type=password]:focus,select:focus,textarea:focus{border-color:var(--blue);outline:none}
+a{color:var(--blue)}
+.hidden{display:none!important}
+.scroll{overflow-x:auto}
+
+.home{min-height:100%;display:grid;grid-template-rows:1fr auto}
+.hero{display:grid;place-items:center;padding:40px 16px}
+.box{width:100%;max-width:440px}
+.logo{font-weight:800;font-size:clamp(40px,9vw,56px);letter-spacing:-.02em;line-height:1}
+.logo i{font-style:normal;color:var(--blue)}
+.sub{color:var(--mut);margin:8px 0 28px}
+.field{display:grid;gap:6px;margin-bottom:14px}
+.field label{font-weight:600;font-size:15px}
+.field input{width:100%}
+.err{color:var(--bad);font-weight:600;min-height:1.5em;margin:8px 0}
+.homefoot{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;padding:18px;color:var(--mut);font-size:14px}
+.homefoot a{color:var(--mut)}
+.demo{font-size:13px;color:var(--mut);text-align:center;padding:0 16px 18px;margin:0}
+
+.exam{height:100%;display:grid;grid-template-rows:auto auto 1fr auto}
+.top{background:var(--bar);color:#fff;display:flex;align-items:center;gap:14px;padding:8px 14px;flex-wrap:wrap}
+.top .logo{font-size:22px}
+.top .logo i{color:#7ea6ff}
+.top .who{opacity:.8;font-size:14px;flex:1 1 140px}
+.timer{font-weight:800;font-variant-numeric:tabular-nums;font-size:18px;background:#ffffff1a;border-radius:8px;padding:4px 12px}
+.timer.low{background:#d4211a}
+.secbar{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.secbar b{font-size:17px}
+.secbar .sp{flex:1}
+.audio{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);flex-wrap:wrap}
+.audio input{width:110px;accent-color:var(--blue)}
+.leftwarn{background:var(--amber);color:#111;padding:8px 14px;font-weight:600;font-size:14px}
+.body{overflow:hidden;display:grid}
+.pane{overflow-y:auto;padding:18px 16px 30px;-webkit-overflow-scrolling:touch}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+.split .pane:first-child{border-right:1px solid var(--line)}
+.one{display:grid;overflow:hidden}
+.one .pane{width:100%}
+.one .pane>*{max-width:820px;margin-left:auto;margin-right:auto}
+.tabs{display:none}
+@media(max-width:900px){
+  .split{grid-template-columns:minmax(0,1fr)}
+  .split .pane:first-child{border-right:0}
+  .split[data-show=q] .pane.p{display:none}
+  .split[data-show=p] .pane.q{display:none}
+  .tabs{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid var(--line)}
+  .tabs button{flex:1;min-height:40px}
+  .tabs button.on{background:var(--ink);color:var(--bg)}
+}
+.passage h2{font-size:24px}
+.passage p{max-width:70ch}
+.ptitle{font-size:14px;color:var(--mut);font-weight:600;margin-bottom:6px}
+.grp{margin:0 0 28px}
+.grp h3{font-size:17px}
+.inst{background:var(--soft);border-radius:8px;padding:10px 12px;font-size:15px;margin-bottom:14px}
+.txt{line-height:2.2}
+.txt input[type=text]{width:9.5em;padding:3px 8px;font-weight:600}
+.txt select{padding:3px 6px;font-weight:600;max-width:12em}
+.num{display:inline-grid;place-items:center;min-width:26px;height:24px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:800;margin-right:4px;padding:0 5px;vertical-align:middle}
+.qn{margin:0 0 18px}
+.qn .q{font-weight:600;margin-bottom:6px}
+.opts{display:grid;gap:6px}
+.opt{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:8px;padding:8px 10px;cursor:pointer}
+.opt input{margin-top:4px;accent-color:var(--blue);width:18px;height:18px;flex:none}
+.opt:has(input:checked){border-color:var(--blue);background:var(--soft)}
+.tf{display:flex;flex-wrap:wrap;gap:6px}
+.tf .opt{padding:6px 10px}
+.wordbox{border:1.5px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 14px;margin-bottom:14px;font-size:15px}
+.fig{margin:0 0 14px;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fff;max-width:520px}
+.fig svg{width:100%;height:auto;display:block}
+.flagged>.num,.flagged .num{background:var(--amber);color:#111}
+
+.wr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);overflow:hidden}
+.wr .pane:first-child{border-right:1px solid var(--line)}
+.wr .pane:last-child{display:flex;flex-direction:column}
+.wr textarea{width:100%;flex:1;min-height:260px;resize:none;line-height:1.6}
+.wc{font-size:14px;color:var(--mut);margin-top:6px}
+@media(max-width:900px){.body{overflow:auto}.wr{grid-template-columns:minmax(0,1fr);overflow:visible}.wr .pane{overflow:visible}.wr .pane:first-child{border-right:0;border-bottom:1px solid var(--line)}.wr textarea{min-height:55vh}}
+
+.nav{border-top:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--bg)}
+.nav .qs{display:flex;gap:4px;overflow-x:auto;flex:1;padding:4px 2px}
+.nav .part{display:flex;gap:4px;align-items:center;padding-right:10px;border-right:1px solid var(--line);margin-right:6px;flex:none}
+.nav .part:last-child{border-right:0}
+.nav .part span{font-size:13px;font-weight:700;color:var(--mut);margin-right:2px;white-space:nowrap}
+.nav .qb{min-height:36px;min-width:36px;padding:0;border-radius:8px;font-size:14px;background:var(--bg);border:1.5px solid var(--line);flex:none}
+.nav .qb.done{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.nav .qb.flag{box-shadow:inset 0 -5px 0 var(--amber)}
+.nav .qb.cur{outline:2.5px solid var(--blue);outline-offset:1px}
+.nav .arrows{display:flex;gap:6px;flex:none}
+.nav .arrows button{min-width:44px;padding:0 10px;font-size:20px}
+
+.center{display:grid;place-items:center;padding:30px 16px;overflow:auto}
+.card{max-width:620px;width:100%}
+.card ul{padding-left:20px}
+.card li{margin-bottom:6px}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:9}
+.modal .in{background:var(--bg);border-radius:14px;padding:22px;max-width:440px;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.protect{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.protect input,.protect textarea,.protect select{user-select:text;-webkit-user-select:text}
+
+.tpage{max-width:1100px;margin:0 auto;padding:20px 16px 50px}
+.thead{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.thead .sp{flex:1}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tr.click{cursor:pointer}tr.click:hover{background:var(--soft)}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:13px;font-weight:700;background:var(--soft);white-space:nowrap}
+.pill.ok{background:light-dark(#e2f5ec,#12301f);color:var(--ok)}
+.pill.wait{background:light-dark(#fff3d6,#3a2e0a);color:light-dark(#8a5a00,#ffcf5a)}
+.bands{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0 22px}
+.bands div{background:var(--soft);border-radius:10px;padding:12px 14px}
+.bands small{display:block;color:var(--mut);font-size:13px}
+.bands b{font-size:30px}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--bad);font-weight:700}
+.essay{border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:16px}
+.essay pre{white-space:pre-wrap;font:inherit;margin:10px 0;background:var(--soft);border-radius:8px;padding:12px;max-height:340px;overflow:auto}
+.grade{display:flex;gap:14px;flex-wrap:wrap;align-items:end}
+.grade label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.note{color:var(--mut);font-size:14px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="app"><p style="padding:20px">English MF is loading…</p></div>
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="in" id="modalIn"></div></div>
+<audio id="audio" preload="auto"></audio>
+
+<!-- ================= TEST CONTENT =================
+     One test = one JSON block. This demo test was written for the prototype (it is not taken from any book).
+     In the real site the answer keys are kept on the server, not in the page. -->
+<script type="application/json" id="test">
+{
+  "id": "demo-1",
+  "title": "IELTS Academic mock test (demo)",
+  "listening": {
+    "audio": "listening-demo.mp3",
+    "reviewSeconds": 120,
+    "parts": [
+      {"title": "Part 1", "groups": [
+        {"type": "gap", "title": "Questions 1–5",
+         "instructions": "Complete the notes below. Write ONE WORD AND/OR A NUMBER for each answer.",
+         "text": "<b>Riverside Community Arts Centre – course booking</b><br>Course: beginners' {1}<br>Day: {2} evenings<br>Classes start at: {3} pm<br>Cost per term: £{4}<br>Name: Anna {5}",
+         "answers": {"1": ["guitar"], "2": ["thursday", "thursdays"], "3": ["7", "seven", "7.00", "7:00"], "4": ["85", "eighty-five", "eighty five"], "5": ["harlow"]}}
+      ]},
+      {"title": "Part 2", "groups": [
+        {"type": "mcq", "title": "Questions 6–8", "instructions": "Choose the correct letter, A, B or C.",
+         "questions": [
+           {"n": 6, "q": "The museum building was originally", "options": ["a railway station.", "a factory.", "a school."], "answer": "B"},
+           {"n": 7, "q": "The café is closed on", "options": ["Mondays.", "weekends.", "Wednesdays."], "answer": "C"},
+           {"n": 8, "q": "The guide recommends that visitors start", "options": ["on the top floor.", "in the garden.", "in the shop."], "answer": "A"}
+         ]},
+        {"type": "multi", "title": "Questions 9–10", "instructions": "Choose TWO letters, A–E.",
+         "ns": [9, 10], "q": "Which TWO things can visitors do at no extra cost?",
+         "options": ["join a guided tour", "borrow an audio guide", "take photographs", "attend the children's workshop", "use the car park"],
+         "answers": ["B", "C"]}
+      ]}
+    ]
+  },
+  "reading": {
+    "seconds": 3600,
+    "parts": [
+      {"title": "Passage 1",
+       "passage": "<h2>The rise of the urban beekeeper</h2><p>In the last two decades, beekeeping has moved from the countryside into cities. The rooftops of hotels, offices and even opera houses in London, Paris and New York now support hives. Supporters argue that cities offer bees a surprisingly rich diet: parks, gardens and street trees flower at different times, so food is available for much of the year, whereas farmland planted with a single crop may provide flowers for only a few weeks.</p><p>Urban honey also tends to be free of the pesticides used in intensive agriculture, although it can contain traces of pollution from traffic. Scientists at one German university found that these levels were well below safety limits.</p><p>However, not everyone welcomes the trend. Some ecologists warn that too many honeybee colonies can compete with wild bees for the same flowers. In parts of central London, the number of hives doubled between 2008 and 2013, and researchers now believe the city may have reached its limit. They recommend that new beekeepers plant flowers rather than add more hives.</p><p>For many city dwellers, the attraction is educational. Schools that keep bees report that children become more interested in science, and several companies now offer beekeeping courses as a team-building activity for their staff.</p>",
+       "groups": [
+        {"type": "tfng", "title": "Questions 1–5", "instructions": "Do the following statements agree with the information given in the passage? Choose TRUE, FALSE or NOT GIVEN.",
+         "options": ["TRUE", "FALSE", "NOT GIVEN"],
+         "questions": [
+           {"n": 1, "q": "Cities can provide food for bees over a longer period than some farmland.", "answer": "TRUE"},
+           {"n": 2, "q": "Honey produced in cities contains no pollution at all.", "answer": "FALSE"},
+           {"n": 3, "q": "City honey sells for a higher price than country honey.", "answer": "NOT GIVEN"},
+           {"n": 4, "q": "The number of hives in parts of central London doubled in five years.", "answer": "TRUE"},
+           {"n": 5, "q": "Researchers advise new beekeepers to keep more hives.", "answer": "FALSE"}
+         ]},
+        {"type": "gap", "title": "Questions 6–8", "instructions": "Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
+         "text": "Farmland planted with a single {6} may only have flowers for a few weeks.<br>Wild bees may have to {7} with honeybees for the same flowers.<br>Some companies use beekeeping courses as a {8} activity.",
+         "answers": {"6": ["crop"], "7": ["compete"], "8": ["team-building", "team building"]}}
+       ]},
+      {"title": "Passage 2",
+       "passage": "<h2>Telling the time with water</h2><p>Long before mechanical clocks, people measured time with water. The simplest water clock, used in ancient Egypt around 1500 BC, was a stone bowl with a small hole near the bottom. Water dripped out at a steady rate, and marks on the inside of the bowl showed how many hours had passed. Because the pressure of the water fell as the bowl emptied, the flow slowed down, so the marks had to be placed closer together towards the bottom.</p><p>Greek engineers improved the design by adding a second container. Water flowed from an upper tank, which was kept full, into a lower vessel. A float in the lower vessel rose with the water and moved a pointer along a scale. Because the upper tank always held the same amount of water, the flow remained constant.</p><p>The most famous example was built in China in 1088 by Su Song. His clock tower was more than ten metres high and used a large wheel turned by water to ring bells and show the positions of the stars. It was taken apart after the capital was captured, and nobody was able to rebuild it for centuries.</p><p>Water clocks had one serious weakness: in cold weather the water could freeze. For this reason, some later designs used sand or mercury instead.</p>",
+       "groups": [
+        {"type": "dropdown", "title": "Questions 9–11", "instructions": "Complete the summary. Choose the correct word, A–G, for each gap.",
+         "options": ["stone", "wood", "faster", "slower", "closer", "wider", "glass"],
+         "text": "The earliest water clocks were bowls made of {9} with a hole near the bottom. As the water level fell, the flow became {10}, so the hour marks were {11} together near the bottom of the bowl.",
+         "answers": {"9": "A", "10": "D", "11": "E"}},
+        {"type": "gap", "title": "Questions 12–13", "instructions": "Label the diagram. Choose ONE WORD from the passage for each answer.",
+         "image": "greek",
+         "text": "{12} – rises as the lower vessel fills<br>{13} – moves along the scale",
+         "answers": {"12": ["float"], "13": ["pointer"]}},
+        {"type": "mcq", "title": "Questions 14–15", "instructions": "Choose the correct letter, A, B, C or D.",
+         "questions": [
+           {"n": 14, "q": "Su Song's clock tower was not rebuilt for centuries because", "options": ["it was too expensive.", "nobody could work out how to do it.", "it had been destroyed by fire.", "the water inside it froze."], "answer": "B"},
+           {"n": 15, "q": "Some later clocks used sand or mercury because", "options": ["they were cheaper than water.", "water can freeze.", "they were more accurate.", "they were easier to find."], "answer": "B"}
+         ]}
+       ]}
+    ]
+  },
+  "writing": {
+    "seconds": 3600,
+    "tasks": [
+      {"title": "Task 1", "minWords": 150, "suggested": "about 20 minutes", "image": "chart",
+       "prompt": "The chart below shows the percentage of households in one country that owned three types of device in 2005, 2015 and 2025.<br><br>Summarise the information by selecting and reporting the main features, and make comparisons where relevant.<br><br>Write at least 150 words."},
+      {"title": "Task 2", "minWords": 250, "suggested": "about 40 minutes",
+       "prompt": "Some people believe that university students should be free to study any subject they like. Others think that students should only study subjects that will be useful in their future careers.<br><br>Discuss both views and give your own opinion.<br><br>Give reasons for your answer and include any relevant examples from your own knowledge or experience.<br><br>Write at least 250 words."}
+    ]
+  },
+  "bands": {
+    "note": "This demo test is shorter than a real one, so raw scores are scaled to 40 questions before conversion to a band.",
+    "listening": [[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]],
+    "reading": [[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]]
+  }
+}
+</script>
+
+<script>
+{
+const T = JSON.parse(document.getElementById("test").textContent);
+const TEACHER_PASSWORD = "teacher"; // demo only: the real site checks the password on the server
+const app = document.getElementById("app");
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s ?? "").toLowerCase().replace(/[’‘`]/g,"'").replace(/£/g,"").replace(/\s+/g," ").replace(/[.,!?]+$/,"").trim();
+const L = i => String.fromCharCode(65 + i);
+const words = s => (String(s||"").trim().match(/\S+/g) || []).length;
+const fmtDate = t => t ? new Date(t).toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}) : "–";
+const now = () => Date.now();
+
+const FIG = {
+  greek: `<svg viewBox="0 0 430 260" role="img" aria-label="Diagram of a two-container water clock"><g fill="none" stroke="#222" stroke-width="2">
+    <rect x="40" y="20" width="120" height="70" rx="4"/><path d="M42 34h116" stroke="#3b82f6" stroke-width="3"/>
+    <path d="M100 90v70" stroke="#3b82f6" stroke-dasharray="4 5" stroke-width="3"/>
+    <rect x="60" y="150" width="90" height="100" rx="4"/><path d="M62 205h86" stroke="#3b82f6" stroke-width="3"/>
+    <rect x="85" y="190" width="40" height="15" rx="3" fill="#fde68a"/>
+    <path d="M105 190V120h150"/><path d="M255 120h30" stroke-width="3"/><path d="M280 112l10 8-10 8"/>
+    <path d="M305 40v200"/>${[0,1,2,3,4,5].map(i=>`<path d="M305 ${60+i*34}h18"/>`).join("")}</g>
+    <g font-family="Arial" font-size="14" fill="#222"><text x="168" y="40">upper tank</text><text x="168" y="56">(kept full)</text><text x="158" y="242">lower vessel</text><text x="330" y="35">scale</text>
+    <circle cx="30" cy="198" r="13" fill="#111"/><text x="22" y="203" fill="#fff" font-weight="700" font-size="13">12</text><path d="M43 198h40" stroke="#111" stroke-width="1.5"/>
+    <circle cx="235" cy="92" r="13" fill="#111"/><text x="227" y="97" fill="#fff" font-weight="700" font-size="13">13</text><path d="M235 105v13" stroke="#111" stroke-width="1.5"/></g></svg>`,
+  chart: (() => {
+    const d = [["Laptop",[38,71,84]],["Tablet",[2,46,52]],["Smart speaker",[0,9,47]]], yrs=["2005","2015","2025"], col=["#9db8ff","#4f7cff","#0a3fb3"];
+    let s = `<svg viewBox="0 0 440 275" role="img" aria-label="Bar chart: households owning laptops, tablets and smart speakers in 2005, 2015 and 2025"><g font-family="Arial" font-size="12" fill="#333">`;
+    for (let v=0; v<=100; v+=25){ const y = 220 - v*1.8; s += `<path d="M50 ${y}h370" stroke="#ddd"/><text x="44" y="${y+4}" text-anchor="end">${v}%</text>`; }
+    d.forEach(([n,vals],g)=>{ vals.forEach((v,k)=>{ const x=70+g*125+k*32, h=v*1.8; s+=`<rect x="${x}" y="${220-h}" width="28" height="${h}" fill="${col[k]}"/><text x="${x+14}" y="${214-h}" text-anchor="middle" font-size="11">${v}</text>`; }); s+=`<text x="${70+g*125+44}" y="238" text-anchor="middle" font-weight="700">${n}</text>`; });
+    yrs.forEach((y,k)=>{ s+=`<rect x="${120+k*80}" y="254" width="12" height="12" fill="${col[k]}"/><text x="${136+k*80}" y="264">${y}</text>`; });
+    return s + `</g></svg>`;
+  })()
+};
+
+/* ---------- questions index and scoring ---------- */
+function indexSection(sec){
+  const items = [];
+  sec.parts.forEach((p,pi) => p.groups.forEach(g => {
+    const ns = g.type==="multi" ? g.ns : (g.type==="mcq"||g.type==="tfng") ? g.questions.map(q=>q.n) : Object.keys(g.answers).map(Number);
+    ns.forEach(n => items.push({n, part:pi, g}));
+  }));
+  return items.sort((a,b)=>a.n-b.n);
+}
+const IDX = {listening: indexSection(T.listening), reading: indexSection(T.reading)};
+const optName = (g, letter) => letter ? `${letter} (${g.options[letter.charCodeAt(0)-65] ?? ""})` : "";
+
+function scoreSection(name, ans){
+  ans = ans || {};
+  const res = {};
+  T[name].parts.forEach(p => p.groups.forEach(g => {
+    if (g.type==="gap") for (const [n,acc] of Object.entries(g.answers)) res[n] = {given:ans[n]||"", key:acc[0], ok:acc.some(a=>norm(a)===norm(ans[n]))};
+    if (g.type==="dropdown") for (const [n,k] of Object.entries(g.answers)) res[n] = {given:optName(g,ans[n]), key:optName(g,k), ok:ans[n]===k};
+    if (g.type==="mcq"||g.type==="tfng") g.questions.forEach(q => { res[q.n] = {given:ans[q.n]||"", key:q.answer, ok:ans[q.n]===q.answer}; });
+    if (g.type==="multi") { const ch = (ans[g.ns[0]]||"").split("").filter(Boolean), right = ch.filter(c=>g.answers.includes(c)).length;
+      g.ns.forEach((n,i) => { res[n] = {given:i===0?ch.join(", "):"(see "+g.ns[0]+")", key:i===0?g.answers.join(", "):"", ok:i<right}; }); }
+  }));
+  const raw = Object.values(res).filter(r=>r.ok).length, total = Object.keys(res).length;
+  const scaled = Math.round(raw/total*40), band = T.bands[name].find(([min]) => scaled >= min)[1];
+  return {res, raw, total, band};
+}
+function roundBand(x){ const f = x - Math.floor(x); return Math.floor(x) + (f < .25 ? 0 : f < .75 ? .5 : 1); }
+
+/* ---------- storage ----------
+   Demo: everything is kept in this browser (localStorage).
+   Real site: the same functions call the server (Google Apps Script + Google Sheet). */
+let memDB = null;
+const Store = {
+  _db(){ try { const v = JSON.parse(localStorage.getItem("emf_db")); if (v) return v; } catch {} return memDB || (memDB = seed()); },
+  _save(db){ memDB = db; try { localStorage.setItem("emf_db", JSON.stringify(db)); } catch {} },
+  list(){ return Object.values(this._db()).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)); },
+  get(id){ return this._db()[id]; },
+  put(rec){ const db = this._db(); db[rec.id] = rec; this._save(db); },
+  findByName(first,last){ const k = norm(first+" "+last); return this.list().filter(r => norm(r.first+" "+r.last)===k); },
+  reset(){ memDB = null; try { localStorage.removeItem("emf_db"); localStorage.removeItem("emf_cur"); } catch {} }
+};
+let memCur = null;
+const Cur = { get(){ try { return localStorage.getItem("emf_cur") ?? memCur; } catch { return memCur; } },
+              set(id){ memCur = id; try { id ? localStorage.setItem("emf_cur", id) : localStorage.removeItem("emf_cur"); } catch {} } };
+
+function seed(){
+  const t = Date.now() - 3*864e5;
+  return {sample: {id:"sample", sample:true, first:"Sample", last:"Student", testId:T.id, startedAt:t, status:"submitted",
+    section:"done", started:{}, ends:{}, flags:{}, leaves:[{t:t+25*6e4, s:"reading"}], submittedAt:t+150*6e4,
+    ans:{listening:{1:"guitar",2:"Tuesday",3:"7",4:"85",5:"harlow",6:"B",7:"C",8:"B",9:"BC"},
+         reading:{1:"TRUE",2:"FALSE",3:"TRUE",4:"TRUE",5:"FALSE",6:"crop",7:"compete",8:"team building",9:"A",10:"D",11:"F",12:"float",13:"scale",14:"B",15:"B"},
+         writing:{0:"The bar chart compares the proportion of households that owned laptops, tablets and smart speakers in 2005, 2015 and 2025.\n\nOverall, ownership of all three devices rose over the period, and laptops remained the most common device throughout.\n\n(Short sample answer for the demo.)",
+                  1:"Many people argue that university is a place to follow your interests, while others believe it should prepare students for work.\n\n(Short sample answer for the demo.)"}}}};
+}
+
+/* ---------- state ---------- */
+let S = null, tick = null, curQ = null, showPane = "p", wTask = 0, audioDur = 0;
+function save(){ if (S) Store.put(S); }
+const audio = document.getElementById("audio");
+audio.src = T.listening.audio;
+function secDuration(name){ return name==="listening" ? Math.ceil(audioDur) + T.listening.reviewSeconds : T[name].seconds; }
+audio.addEventListener("loadedmetadata", () => {
+  audioDur = audio.duration || 0;
+  if (S && S.section==="listening" && S.started?.listening && !S.ends.listening) { S.ends.listening = S.started.listening + secDuration("listening")*1000; save(); }
+});
+
+/* ---------- routing ---------- */
+function route(){
+  clearInterval(tick); stopProtect(); closeModal();
+  const h = location.hash.slice(1);
+  if (h === "teacher") return teacher();
+  if (h === "result") return resultLookup();
+  const id = Cur.get(), rec = id && Store.get(id);
+  if (rec && rec.status === "in-progress") { S = rec; return resume(); }
+  home();
+}
+addEventListener("hashchange", route);
+
+/* ---------- home ---------- */
+function home(){
+  S = null;
+  app.innerHTML = `<div class="home"><div class="hero"><div class="box">
+    <div class="logo">English <i>MF</i></div>
+    <p class="sub">IELTS Academic mock test · Listening, Reading, Writing</p>
+    <form id="f" novalidate>
+      <div class="field"><label for="fn">First name</label><input id="fn" type="text" autocomplete="given-name"></div>
+      <div class="field"><label for="ln">Last name</label><input id="ln" type="text" autocomplete="family-name"></div>
+      <p class="err" id="err"></p>
+      <button class="pri" style="width:100%">Start the test</button>
+    </form></div></div>
+    <div><div class="homefoot"><a href="#result">My result</a><a href="#teacher">Teacher</a></div>
+    <p class="demo">Prototype with a short demo test. Answers are kept only in this browser.</p></div></div>`;
+  $("#f").addEventListener("submit", e => {
+    e.preventDefault();
+    const first = $("#fn").value.trim(), last = $("#ln").value.trim();
+    if (!first || !last) { $("#err").textContent = "Please enter your first name and last name."; return; }
+    if (Store.findByName(first,last).some(r => r.testId===T.id)) { $("#err").textContent = "This name has already taken this test. Only one attempt is allowed, so please contact your teacher."; return; }
+    S = {id:"s"+now().toString(36)+Math.random().toString(36).slice(2,6), first, last, testId:T.id, startedAt:now(), status:"in-progress",
+         section:"listening", started:{}, ends:{}, ans:{listening:{},reading:{},writing:{0:"",1:""}}, flags:{}, leaves:[], part:{}};
+    save(); Cur.set(S.id); intro();
+  });
+}
+
+/* ---------- section intro ---------- */
+const INFO = {
+  listening: ["Listening", ["The recording plays <b>once only</b>. You cannot pause or replay it.", "Answer the questions while you listen. When the recording ends, you have 2 minutes to check your answers.", "You can move between parts and change answers until the time ends."], "Start Listening"],
+  reading: ["Reading", ["You have <b>60 minutes</b>.", "On a phone, switch between the passage and the questions with the tabs at the top.", "You can move between passages and change answers until the time ends."], "Start Reading"],
+  writing: ["Writing", ["You have <b>60 minutes</b> for two tasks.", "Spend about 20 minutes on Task 1 and 40 minutes on Task 2. You can switch between the tasks at any time.", "Copying and pasting are switched off."], "Start Writing"]
+};
+function intro(){
+  const name = S.section, [title, list, btn] = INFO[name];
+  app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}
+    <div class="center"><div class="card"><p class="ptitle">Section ${ORDER.indexOf(name)+1} of 3</p><h1>${title}</h1>
+    <ul>${list.map(x=>`<li>${x}</li>`).join("")}<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li></ul>
+    <div class="row"><button class="pri" id="go">${btn}</button></div></div></div></div>`;
+  $("#go").addEventListener("click", () => {
+    S.started[name] = now();
+    if (name==="listening") { audio.currentTime = 0; audio.play().catch(()=>{}); if (audioDur) S.ends.listening = S.started.listening + secDuration("listening")*1000; }
+    else S.ends[name] = S.started[name] + secDuration(name)*1000;
+    save(); section(false);
+  });
+}
+function resume(){
+  if (S.section === "done") return home();
+  if (!S.started?.[S.section]) return intro();
+  if (S.ends[S.section] && now() >= S.ends[S.section]) return endSection(true);
+  section(true);
+}
+
+/* ---------- exam shell ---------- */
+const ORDER = ["listening","reading","writing"];
+function topBar(withTimer=true){
+  return `<div class="top"><span class="logo">English <i>MF</i></span><span class="who">${esc(S.first)} ${esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}</div>`;
+}
+function section(resumed){
+  const name = S.section, title = INFO[name][0];
+  startProtect();
+  const reading = name==="reading";
+  const body = name==="writing" ? `<div class="body"><div class="wr" id="wr"></div></div>`
+    : (reading ? `<div class="tabs"><button id="tp" class="${showPane==="p"?"on":""}">Passage</button><button id="tq" class="${showPane==="q"?"on":""}">Questions</button></div>` : "") +
+      `<div class="body"><div id="parts" class="${reading?"split":"one"}" data-show="${showPane}"></div></div>`;
+  const rows = ["auto","auto"]; if (S.leftNotice) rows.push("auto"); if (reading) rows.push("auto"); rows.push("1fr","auto");
+  app.innerHTML = `<div class="exam protect" style="grid-template-rows:${rows.join(" ")}">${topBar()}
+    <div class="secbar"><b>${title}</b><span id="partname" class="note"></span><span class="sp"></span>
+      ${name==="listening"?`<span class="audio"><span id="astat">Recording playing</span><label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="${audio.volume}"></label></span>`:""}
+      ${name!=="writing"?`<button class="ghost" id="flag" title="Mark the selected question to come back to it later">Flag</button>`:""}
+      <button class="ghost" id="finish">Finish ${title}</button></div>
+    ${S.leftNotice?`<div class="leftwarn" id="lw">You left the test page. This has been recorded for your teacher. <button class="ghost" id="lwx" style="min-height:30px;padding:2px 10px;margin-left:8px;border-color:#111">OK</button></div>`:""}
+    ${body}
+    <nav class="nav" id="nav" aria-label="Questions"></nav></div>`;
+  if (name==="writing") renderTask(); else { renderPart(S.part?.[name] ?? 0); bindTabs(); }
+  renderNav();
+  $("#finish").addEventListener("click", confirmFinish);
+  $("#flag")?.addEventListener("click", toggleFlag);
+  $("#lwx")?.addEventListener("click", () => { S.leftNotice = false; save(); section(true); });
+  if (name==="listening") {
+    $("#vol").addEventListener("input", e => audio.volume = +e.target.value);
+    const elapsed = (now() - S.started.listening)/1000;
+    if (audioDur && elapsed >= audioDur) $("#astat").textContent = "Recording finished · check your answers";
+    else if (resumed && audio.paused) {
+      $("#astat").innerHTML = `<button class="pri" id="ares" style="min-height:34px">Continue the recording</button>`;
+      $("#ares").addEventListener("click", () => { audio.currentTime = Math.max(0,(now()-S.started.listening)/1000); audio.play().catch(()=>{}); $("#astat").textContent = "Recording playing"; });
+    }
+    audio.onended = () => { const a = $("#astat"); if (a) a.textContent = "Recording finished · check your answers"; };
+  }
+  clearInterval(tick); tick = setInterval(updateTimer, 500); updateTimer();
+}
+function updateTimer(){
+  const el = $("#timer"); if (!el || !S || S.status!=="in-progress") return;
+  const end = S.ends[S.section];
+  if (!end) { el.textContent = "…"; return; }
+  const left = Math.max(0, Math.round((end - now())/1000));
+  el.textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+  el.classList.toggle("low", left < 300);
+  if (left === 0) endSection(true);
+}
+
+/* ---------- questions ---------- */
+function renderPart(pi){
+  const name = S.section, p = T[name].parts[pi];
+  (S.part ||= {})[name] = pi; save();
+  $("#partname").textContent = p.title;
+  const A = S.ans[name];
+  const q = p.groups.map(g => `<div class="grp"><h3>${esc(g.title)}</h3><div class="inst">${esc(g.instructions)}</div>${groupHtml(g, A)}</div>`).join("");
+  $("#parts").innerHTML = name==="reading"
+    ? `<div class="pane p passage"><p class="ptitle">${esc(p.title)}</p>${p.passage}</div><div class="pane q" id="qpane">${q}</div>`
+    : `<div class="pane" id="qpane"><p class="ptitle">${esc(p.title)}</p>${q}</div>`;
+  bindInputs(); markFlags();
+}
+const num = n => `<span class="num" data-num="${n}">${n}</span>`;
+function groupHtml(g, A){
+  const fig = g.image ? `<div class="fig">${FIG[g.image]}</div>` : "";
+  if (g.type==="gap") return fig + `<div class="txt">${g.text.replace(/\{(\d+)\}/g,(_,n)=>`<span class="gapq" data-q="${n}">${num(n)}<input type="text" data-n="${n}" value="${esc(A[n]||"")}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Question ${n}"></span>`)}</div>`;
+  if (g.type==="dropdown") return `<div class="wordbox">${g.options.map((o,i)=>`<span><b>${L(i)}</b> ${esc(o)}</span>`).join("")}</div>` +
+      `<div class="txt">${g.text.replace(/\{(\d+)\}/g,(_,n)=>`<span class="gapq" data-q="${n}">${num(n)}<select data-n="${n}" aria-label="Question ${n}"><option value=""></option>${g.options.map((o,i)=>`<option value="${L(i)}" ${A[n]===L(i)?"selected":""}>${L(i)} ${esc(o)}</option>`).join("")}</select></span>`)}</div>`;
+  if (g.type==="mcq") return g.questions.map(q => `<div class="qn" data-q="${q.n}"><div class="q">${num(q.n)}${esc(q.q)}</div><div class="opts">${q.options.map((o,i)=>`<label class="opt"><input type="radio" name="q${q.n}" data-n="${q.n}" value="${L(i)}" ${A[q.n]===L(i)?"checked":""}><span><b>${L(i)}</b> ${esc(o)}</span></label>`).join("")}</div></div>`).join("");
+  if (g.type==="tfng") return g.questions.map(q => `<div class="qn" data-q="${q.n}"><div class="q">${num(q.n)}${esc(q.q)}</div><div class="tf">${g.options.map(o=>`<label class="opt"><input type="radio" name="q${q.n}" data-n="${q.n}" value="${esc(o)}" ${A[q.n]===o?"checked":""}><span>${esc(o)}</span></label>`).join("")}</div></div>`).join("");
+  if (g.type==="multi") { const ch = A[g.ns[0]]||""; return `<div class="qn" data-q="${g.ns.join(" ")}"><div class="q">${g.ns.map(num).join("")} ${esc(g.q)}</div><div class="opts">${g.options.map((o,i)=>`<label class="opt"><input type="checkbox" data-multi="${g.ns.join(",")}" value="${L(i)}" ${ch.includes(L(i))?"checked":""}><span><b>${L(i)}</b> ${esc(o)}</span></label>`).join("")}</div></div>`; }
+  return "";
+}
+function bindInputs(){
+  const name = S.section, A = S.ans[name], box = $("#qpane");
+  box.querySelectorAll("input[type=text],select").forEach(el => {
+    el.addEventListener(el.tagName==="SELECT"?"change":"input", () => { A[el.dataset.n] = el.value; save(); renderNav(); });
+    el.addEventListener("focus", () => { curQ = +el.dataset.n; renderNav(); });
+  });
+  box.querySelectorAll("input[type=radio]").forEach(el => el.addEventListener("change", () => { A[el.dataset.n] = el.value; curQ = +el.dataset.n; save(); renderNav(); }));
+  box.querySelectorAll("input[type=checkbox]").forEach(el => el.addEventListener("change", () => {
+    const ns = el.dataset.multi.split(","), all = [...box.querySelectorAll(`input[data-multi="${el.dataset.multi}"]`)];
+    if (all.filter(x=>x.checked).length > ns.length) { el.checked = false; return; }
+    A[ns[0]] = all.filter(x=>x.checked).map(x=>x.value).join(""); curQ = +ns[0]; save(); renderNav();
+  }));
+}
+function bindTabs(){
+  ["p","q"].forEach(k => $("#t"+k)?.addEventListener("click", () => setPane(k)));
+}
+function setPane(k){ showPane = k; const p = $("#parts"); if (!p) return; p.dataset.show = k; $("#tp")?.classList.toggle("on",k==="p"); $("#tq")?.classList.toggle("on",k==="q"); }
+function answered(name, n){
+  const it = IDX[name].find(i=>i.n===n);
+  if (it.g.type==="multi") return (S.ans[name][it.g.ns[0]]||"").length > it.g.ns.indexOf(n);
+  return String(S.ans[name][n]??"").trim() !== "";
+}
+function renderNav(){
+  if (!S) return;
+  const name = S.section, nav = $("#nav"); if (!nav) return;
+  if (name==="writing") {
+    nav.innerHTML = `<div class="qs">${T.writing.tasks.map((t,i)=>`<button class="qb ${i===wTask?"cur":""} ${words(S.ans.writing[i])?"done":""}" data-t="${i}" style="padding:0 16px">${esc(t.title)} · ${words(S.ans.writing[i])} words</button>`).join("")}</div>`;
+    nav.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { wTask = +b.dataset.t; renderTask(); renderNav(); }));
+    return;
+  }
+  const sc = nav.querySelector(".qs")?.scrollLeft || 0;
+  nav.innerHTML = `<div class="qs">${T[name].parts.map((p,pi) => `<div class="part"><span>${esc(p.title)}</span>${IDX[name].filter(i=>i.part===pi).map(i=>`<button class="qb ${answered(name,i.n)?"done":""} ${S.flags[name+i.n]?"flag":""} ${curQ===i.n?"cur":""}" data-n="${i.n}" aria-label="Question ${i.n}${answered(name,i.n)?", answered":""}${S.flags[name+i.n]?", flagged":""}">${i.n}</button>`).join("")}</div>`).join("")}</div>
+    <div class="arrows"><button id="prev" aria-label="Previous question">‹</button><button id="next" aria-label="Next question">›</button></div>`;
+  nav.querySelector(".qs").scrollLeft = sc;
+  nav.querySelectorAll(".qb").forEach(b => b.addEventListener("click", () => goQ(+b.dataset.n)));
+  $("#prev").addEventListener("click", () => step(-1)); $("#next").addEventListener("click", () => step(1));
+}
+function step(d){ const list = IDX[S.section].map(i=>i.n), i = list.indexOf(curQ); goQ(list[i<0 ? 0 : Math.min(list.length-1, Math.max(0, i+d))]); }
+function goQ(n){
+  const name = S.section, it = IDX[name].find(i=>i.n===n);
+  if (S.part?.[name] !== it.part) renderPart(it.part);
+  curQ = n;
+  if (name==="reading" && matchMedia("(max-width:900px)").matches) setPane("q");
+  const field = $(`#qpane [data-n="${n}"]`);
+  const holder = [...document.querySelectorAll("#qpane [data-q]")].find(e => e.dataset.q.split(" ").includes(String(n)));
+  (holder || field)?.scrollIntoView({block:"center"});
+  if (field && field.matches("input[type=text],select")) field.focus({preventScroll:true});
+  renderNav();
+}
+function toggleFlag(){
+  if (curQ==null) return;
+  const k = S.section+curQ; S.flags[k] = !S.flags[k]; save(); renderNav(); markFlags();
+}
+function markFlags(){ document.querySelectorAll("#qpane .num").forEach(e => e.classList.toggle("flaggedNum", false) || e.parentElement.classList.toggle("flagged", !!S.flags[S.section+e.dataset.num])); }
+
+/* ---------- writing ---------- */
+function renderTask(){
+  const t = T.writing.tasks[wTask];
+  $("#partname").textContent = t.title;
+  $("#wr").innerHTML = `<div class="pane"><p class="ptitle">${esc(t.title)} · ${esc(t.suggested)}</p><div>${t.prompt}</div>${t.image?`<div class="fig" style="margin-top:14px">${FIG[t.image]}</div>`:""}</div>
+    <div class="pane"><textarea id="ta" spellcheck="false" autocorrect="off" aria-label="${esc(t.title)} answer" placeholder="Type your answer here"></textarea><div class="wc" id="wc"></div></div>`;
+  const ta = $("#ta"); ta.value = S.ans.writing[wTask] || "";
+  const wc = () => { const n = words(ta.value); $("#wc").textContent = `Words: ${n}` + (n < t.minWords ? ` (at least ${t.minWords})` : ""); };
+  let timer = null;
+  ta.addEventListener("input", () => { S.ans.writing[wTask] = ta.value; wc(); clearTimeout(timer); timer = setTimeout(()=>{ if (S && S.section==="writing") { save(); renderNav(); } }, 400); });
+  wc();
+}
+
+/* ---------- finishing ---------- */
+function confirmFinish(){
+  const name = S.section, title = INFO[name][0];
+  let left = "";
+  if (name !== "writing") { const un = IDX[name].filter(i => !answered(name,i.n)).map(i=>i.n); if (un.length) left = `<p>Questions without an answer: ${un.join(", ")}.</p>`; }
+  else { save(); const short = T.writing.tasks.filter((t,i)=>words(S.ans.writing[i]) < t.minWords).map(t=>t.title); if (short.length) left = `<p>Below the minimum number of words: ${short.join(", ")}.</p>`; }
+  modal(`<h2>Finish ${title}?</h2>${left}<p>You will not be able to come back to this section.</p>
+    <div class="row"><button class="pri" id="mYes">Finish ${title}</button><button id="mNo">Keep working</button></div>`);
+  $("#mYes").addEventListener("click", () => { closeModal(); endSection(false); });
+  $("#mNo").addEventListener("click", closeModal);
+}
+function endSection(timeUp){
+  clearInterval(tick);
+  const name = S.section;
+  if (name==="listening") { audio.pause(); audio.onended = null; }
+  const next = ORDER[ORDER.indexOf(name)+1];
+  curQ = null; showPane = "p"; wTask = 0; S.leftNotice = false;
+  if (next) {
+    S.section = next; save(); stopProtect();
+    if (timeUp) { intro(); modal(`<h2>Time is up</h2><p>The ${INFO[name][0]} section has ended and your answers have been saved.</p><div class="row"><button class="pri" id="mOk">Continue</button></div>`); $("#mOk").addEventListener("click", closeModal); }
+    else intro();
+  } else {
+    S.section = "done"; S.status = "submitted"; S.submittedAt = now(); save(); Cur.set(null); stopProtect();
+    app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
+      <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}Your answers have been sent to your teacher.</p>
+      <p>Your result will appear after your teacher has checked your Writing. You can see it later under “My result” on the start page.</p>
+      <div class="row"><button class="pri" id="hm">Back to the start page</button></div></div></div></div>`;
+    $("#hm").addEventListener("click", () => { if (location.hash) location.hash = ""; else route(); });
+  }
+}
+function modal(html){ $("#modalIn").innerHTML = html; $("#modal").classList.remove("hidden"); $("#modalIn button")?.focus(); }
+function closeModal(){ $("#modal").classList.add("hidden"); }
+
+/* ---------- copy protection and leaving the page ---------- */
+const block = e => {
+  if (!S || S.status!=="in-progress") return;
+  if (e.type==="contextmenu" || e.type==="dragstart" || e.type==="copy" || e.type==="cut" || e.type==="paste") e.preventDefault();
+};
+let lastLeave = 0, protecting = false;
+const onLeave = () => {
+  if (!S || S.status!=="in-progress" || !S.started?.[S.section]) return;
+  if (document.visibilityState === "hidden" || !document.hasFocus()) {
+    if (now() - lastLeave < 3000) return; lastLeave = now();
+    S.leaves.push({t: now(), s: S.section}); S.leftNotice = true; save();
+  } else if (S.leftNotice && !$("#lw") && $("#nav")) section(true);
+};
+const onFocus = () => { if (S?.leftNotice && !$("#lw") && $("#nav")) section(true); };
+function startProtect(){ if (protecting) return; protecting = true; ["copy","cut","paste","contextmenu","dragstart"].forEach(t => document.addEventListener(t, block)); document.addEventListener("visibilitychange", onLeave); addEventListener("blur", onLeave); addEventListener("focus", onFocus); }
+function stopProtect(){ if (!protecting) return; protecting = false; ["copy","cut","paste","contextmenu","dragstart"].forEach(t => document.removeEventListener(t, block)); document.removeEventListener("visibilitychange", onLeave); removeEventListener("blur", onLeave); removeEventListener("focus", onFocus); }
+
+/* ---------- student result ---------- */
+function resultLookup(){
+  app.innerHTML = `<div class="home"><div class="hero"><div class="box">
+    <div class="logo">English <i>MF</i></div><p class="sub">See your result</p>
+    <form id="f"><div class="field"><label for="fn">First name</label><input id="fn" type="text" autocomplete="given-name"></div>
+    <div class="field"><label for="ln">Last name</label><input id="ln" type="text" autocomplete="family-name"></div>
+    <button class="pri" style="width:100%">Show my result</button></form><div id="out" style="margin-top:20px"></div></div></div>
+    <div class="homefoot"><a href="#">Start page</a></div></div>`;
+  $("#f").addEventListener("submit", e => {
+    e.preventDefault();
+    const r = Store.findByName($("#fn").value.trim(), $("#ln").value.trim())[0], out = $("#out");
+    if (!r) { out.innerHTML = `<p class="err">No test found for this name.</p>`; return; }
+    if (r.status !== "checked") { out.innerHTML = `<p><span class="pill wait">Not checked yet</span></p><p class="note">Your teacher has not checked your test yet. Please come back later.</p>`; return; }
+    const g = r.grade;
+    out.innerHTML = `<div class="bands">${[["Listening",g.L],["Reading",g.R],["Writing",g.W],["Overall",g.overall]].map(([k,v])=>`<div><small>${k}</small><b>${v.toFixed(1)}</b></div>`).join("")}</div>
+      <p class="note">Listening: ${g.Lraw} of ${g.Ltotal} correct. Reading: ${g.Rraw} of ${g.Rtotal} correct.</p>`;
+  });
+}
+
+/* ---------- teacher ---------- */
+let teacherOk = false;
+function teacher(){
+  if (!teacherOk) {
+    app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">Teacher page</p>
+      <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password"></div>
+      <p class="err" id="err"></p><button class="pri" style="width:100%">Open</button></form>
+      <p class="note">Demo password: teacher</p></div></div><div class="homefoot"><a href="#">Start page</a></div></div>`;
+    $("#f").addEventListener("submit", e => { e.preventDefault(); if ($("#pw").value === TEACHER_PASSWORD) { teacherOk = true; teacher(); } else $("#err").textContent = "Wrong password."; });
+    return;
+  }
+  const rows = Store.list();
+  app.innerHTML = `<div class="tpage"><div class="thead"><span class="logo" style="font-size:28px">English <i>MF</i></span><b>Students</b><span class="sp"></span>
+    <button class="ghost" id="reset">Clear demo data</button><a href="#">Start page</a></div>
+    <p class="note">${esc(T.title)}. Listening and Reading are marked automatically. Open a student to read the essays, give the Writing bands and release the result.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Started</th><th>Status</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Overall</th><th>Left the page</th></tr></thead><tbody>
+    ${rows.map(r => { const l = scoreSection("listening", r.ans.listening), rd = scoreSection("reading", r.ans.reading), g = r.grade;
+      return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${fmtDate(r.startedAt)}</td>
+      <td>${r.status==="checked"?`<span class="pill ok">Checked</span>`:r.status==="submitted"?`<span class="pill wait">To check</span>`:`<span class="pill">In progress: ${esc(r.section)}</span>`}</td>
+      <td>${l.raw}/${l.total} · ${l.band.toFixed(1)}</td><td>${rd.raw}/${rd.total} · ${rd.band.toFixed(1)}</td><td>${g?g.W.toFixed(1):"–"}</td><td>${g?`<b>${g.overall.toFixed(1)}</b>`:"–"}</td>
+      <td>${r.leaves.length ? `<span class="bad">${r.leaves.length} ${r.leaves.length===1?"time":"times"}</span>` : "no"}</td></tr>`; }).join("")}
+    </tbody></table></div>${rows.length?"":`<p class="note">No students yet.</p>`}</div>`;
+  app.querySelectorAll("tr[data-id]").forEach(tr => { const open = () => student(tr.dataset.id); tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key==="Enter") open(); }); });
+  $("#reset").addEventListener("click", () => { modal(`<h2>Clear demo data?</h2><p>All attempts saved in this browser will be removed. The sample student will come back.</p><div class="row"><button class="danger" id="mYes">Clear</button><button id="mNo">Cancel</button></div>`);
+    $("#mYes").addEventListener("click", () => { Store.reset(); closeModal(); teacher(); }); $("#mNo").addEventListener("click", closeModal); });
+}
+function student(id){
+  const r = Store.get(id); if (!r) return teacher();
+  const l = scoreSection("listening", r.ans.listening), rd = scoreSection("reading", r.ans.reading), g = r.grade || {};
+  const bandOpts = v => `<option value="">–</option>` + Array.from({length:19},(_,i)=>(18-i)*.5).map(b=>`<option value="${b}" ${v===b?"selected":""}>${b.toFixed(1)}</option>`).join("");
+  const table = (s, name) => `<h3 style="margin-top:28px">${name}: ${s.raw} of ${s.total} correct, band ${s.band.toFixed(1)}</h3><div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Student answer</th><th>Correct answer</th><th>Mark</th></tr></thead><tbody>
+    ${Object.entries(s.res).sort((a,b)=>a[0]-b[0]).map(([n,x])=>`<tr><td>${n}</td><td>${x.given?esc(x.given):`<span class="note">no answer</span>`}</td><td>${esc(x.key)}</td><td>${x.ok?`<span class="ok">✓</span>`:`<span class="bad">✗</span>`}</td></tr>`).join("")}</tbody></table></div>`;
+  app.innerHTML = `<div class="tpage"><div class="thead"><button class="ghost" id="back">‹ All students</button><span class="sp"></span>
+    ${r.status==="checked"?`<span class="pill ok">Result released</span>`:r.status==="submitted"?`<span class="pill wait">Waiting for your check</span>`:`<span class="pill">Still taking the test</span>`}</div>
+    <h1>${esc(r.first)} ${esc(r.last)}</h1>
+    <p class="note">Started ${fmtDate(r.startedAt)} · Submitted ${fmtDate(r.submittedAt)} · Left the test page ${r.leaves.length} ${r.leaves.length===1?"time":"times"}${r.leaves.length?": "+r.leaves.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}</p>
+    <div class="bands"><div><small>Listening</small><b>${l.band.toFixed(1)}</b></div><div><small>Reading</small><b>${rd.band.toFixed(1)}</b></div>
+      <div><small>Writing</small><b id="wb">${g.W!=null?g.W.toFixed(1):"–"}</b></div><div><small>Overall</small><b id="ob">${g.overall!=null?g.overall.toFixed(1):"–"}</b></div></div>
+    <h2>Writing</h2>
+    ${T.writing.tasks.map((t,i)=>`<div class="essay"><b>${esc(t.title)}</b> <span class="note">· ${words(r.ans.writing?.[i])} words (minimum ${t.minWords})</span>
+      <pre id="e${i}">${esc(r.ans.writing?.[i]||"")}</pre><button class="ghost" data-copy="${i}">Copy text</button> <span class="note" id="c${i}"></span></div>`).join("")}
+    <div class="grade"><label>Task 1 band<select id="g1">${bandOpts(g.T1)}</select></label><label>Task 2 band<select id="g2">${bandOpts(g.T2)}</select></label>
+      <button class="pri" id="rel" ${r.status==="in-progress"?"disabled":""}>${r.status==="checked"?"Update the result":"Save and release the result"}</button></div>
+    <p class="note">Writing band = (Task 1 + 2 × Task 2) ÷ 3. Overall = average of Listening, Reading and Writing, rounded as in IELTS. The student sees the result only after you release it.</p>
+    <p class="err" id="rerr"></p>
+    ${table(l,"Listening")}${table(rd,"Reading")}
+    <p class="note">${esc(T.bands.note)}</p></div>`;
+  $("#back").addEventListener("click", teacher);
+  app.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => { const i = b.dataset.copy;
+    navigator.clipboard.writeText(r.ans.writing?.[i]||"").then(()=>{ $("#c"+i).textContent = "Copied"; }).catch(()=>{ const sel = getSelection(), rg = document.createRange(); rg.selectNodeContents($("#e"+i)); sel.removeAllRanges(); sel.addRange(rg); $("#c"+i).textContent = "Text selected, press Ctrl+C"; }); }));
+  const calc = () => { const t1 = parseFloat($("#g1").value), t2 = parseFloat($("#g2").value); if (isNaN(t1)||isNaN(t2)) return null;
+    const W = roundBand((t1+2*t2)/3), overall = roundBand((l.band+rd.band+W)/3); $("#wb").textContent = W.toFixed(1); $("#ob").textContent = overall.toFixed(1); return {T1:t1,T2:t2,W,overall}; };
+  $("#g1").addEventListener("change", calc); $("#g2").addEventListener("change", calc);
+  $("#rel").addEventListener("click", () => { const c = calc(); if (!c) { $("#rerr").textContent = "Choose a band for both tasks first."; return; }
+    r.grade = {...c, L:l.band, R:rd.band, Lraw:l.raw, Ltotal:l.total, Rraw:rd.raw, Rtotal:rd.total, at:now()}; r.status = "checked"; Store.put(r); student(id); });
+}
+
+route();
+}
+</script>
+</body>
+</html>
