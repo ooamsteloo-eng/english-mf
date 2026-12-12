@@ -427,7 +427,9 @@ async function openPdf(f, old){
 }
 let ocrWorker = null;
 async function getOcr(){
-  if (!ocrWorker) { const T5 = window.Tesseract?.createWorker ? window.Tesseract : (await import("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js")).default; ocrWorker = await T5.createWorker("eng"); }
+  if (!ocrWorker) { const T5 = window.Tesseract?.createWorker ? window.Tesseract : (await import("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.esm.min.js")).default; // the English language data ships with the site (ocr/eng.traineddata.gz), because the page may not fetch from other sites
+    const own = new URL("ocr", location.href).href;
+    try { ocrWorker = await T5.createWorker("eng", 1, {langPath: own}); } catch { ocrWorker = await T5.createWorker("eng"); } }
   return ocrWorker;
 }
 let pvRender = null;
