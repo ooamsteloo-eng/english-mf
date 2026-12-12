@@ -1354,7 +1354,7 @@ async function readingLibrary(manage = false){
     ${assignedUnavailable?'<p class="err" role="status">Full IELTS tests are temporarily unavailable.</p>':""}
     <p class="note" id="testcount" role="status"></p><div class="library-grid" id="testlist"></div>
     <div class="library-pages" id="testpages"><button class="ghost" id="prevpage">Previous</button><span id="pagecount"></span><button class="ghost" id="nextpage">Next</button></div>
-    <p class="note">Reading practice materials from <a href="https://engnovate.com/ielts-reading-tests/">Engnovate</a> and your teacher.</p></main>`;
+    </main>`;
   const search = $("#testsearch"), format = $("#testformat"), category = $("#testcategory"), key = $("#testkey"), list = $("#testlist");
   search.value=view.query; format.value=view.format; category.value=view.category; key.value=view.key;
   const keyStatus = t => t.assigned ? "" : t.marked===0 ? "none" : t.marked===t.questions ? "full" : "partial";
@@ -1366,13 +1366,13 @@ async function readingLibrary(manage = false){
     $("#testcount").textContent = `${rows.length} ${rows.length === 1 ? "test" : "tests"}`;
     list.innerHTML = rows.slice(view.page*pageSize,(view.page+1)*pageSize).map(t => {
       const state = latest.get(t.id)?.status;
-      const stats = t.assigned ? "Listening · Reading · Writing" : t.available ? `${t.questions} questions · ${t.minutes} min` : "Available on Engnovate";
+      const stats = t.assigned ? "Listening · Reading · Writing" : t.available ? `${t.questions} questions · ${t.minutes} min` : "Unavailable";
       const status = t.status==="draft" ? "Hidden from students" : t.available ? "Open to students" : "";
       const keys = {none:"Answer key unavailable",partial:`Partial answer key · ${t.marked}/${t.questions}`,full:"Full answer key"}[keyStatus(t)];
       const action = manage ? `${t.available?`<a class="btnlike pri" href="#${t.assigned?"edit":"reading-edit"}/${esc(t.id)}">Edit test</a>`:""}
         <button class="ghost delete-test" type="button" data-delete-test="${esc(t.id)}">Delete test</button>`
         : t.available ? `<a class="btnlike pri" href="#${t.assigned?"assigned":"reading"}/${esc(t.id)}">${state==="checked"?"View result":state==="in-progress"?"Continue":"Open test"}</a>`
-        : `<a class="btnlike ghost" href="${esc(t.source)}">Open on Engnovate</a>`;
+        : "";
       return `<article class="library-card"><p class="note">${esc(t.format)} · ${esc(stats)}</p><h2>${esc(t.title)}</h2>
         ${keys ? `<p class="note">${keys}</p>` : ""}${manage && status ? `<p class="note">${status}</p>` : ""}
         <div class="row">${action}</div></article>`;
@@ -1491,7 +1491,7 @@ function finishReading(timeUp){
   const entry=T.entry;
   const attempted=IDX.reading.filter(q=>answered("reading",q.n)).length;
   S.readingGrade={res,raw,total,band,marked,attempted,hasBand:!!T.reading.bands && total===40,
-    source:entry.answersSource || entry.source, extraSources:entry.additionalAnswerSources || []};
+    extraSources:entry.additionalAnswerSources || []};
   S.status="checked"; S.submittedAt=now();
   if (S.preview) return readingResults(S,false,timeUp);
   save(); Practice.activate(null);
@@ -1512,7 +1512,7 @@ function readingResults(rec, manage = false, timeUp = false){
         ${g.attempted!=null?` · ${g.attempted} of ${g.total} answered`:""}</p>
       ${timeUp?"<p>The time for Reading has ended.</p>":""}</div>
       <div class="row">${actions}</div></section>
-    <div class="row">${g.source?`<a href="${esc(g.source)}">View on Engnovate</a>`:""}</div>
+
     ${g.extraSources.length?`<details><summary>Additional answer-key sources</summary><ul>${g.extraSources.map(source=>{
       const url=new URL(source);
       const passage=url.pathname.split("/").filter(Boolean).at(-1).replace(/-ielts-reading-answers?$|-reading-answers?$/,"").replaceAll("-"," ");
@@ -1633,7 +1633,7 @@ function intro(){
   app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}
     <div class="center"><div class="card">${S.practice ? `<p class="ptitle">${esc(T.title)}</p>` : `<p class="ptitle">Section ${ORDER.indexOf(name)+1} of 3</p>`}<h1>${title}</h1>
     <ul>${list.map(x=>`<li>${x.replace(/\b60 minutes/, `${Math.round(T[name].seconds/60)} minutes`).replace(/\b2 minutes/, `${Math.round(T.listening.reviewSeconds/60)} minutes`)}</li>`).join("")}${S.practice ? "<li>Your progress is saved in this browser.</li>" : "<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li>"}</ul>
-    <div class="row"><button class="pri" id="go">${btn}</button>${S.practice ? `<a href="${esc(T.source)}" target="_blank" rel="noopener">Source on Engnovate</a>` : ""}</div></div></div></div>`;
+    <div class="row"><button class="pri" id="go">${btn}</button></div></div></div></div>`;
   $("#go").addEventListener("click", () => {
     S.started[name] = now();
     if (name==="listening") { playFrom(0); if (audioDur) S.ends.listening = S.started.listening + secDuration("listening")*1000; }
@@ -2422,9 +2422,9 @@ async function storeReadingDraft(status){
   } finally { buttons.forEach(b=>b.disabled=false); }
 }
 function renderReadingEditor(){
-  const open=E.status==="open";
+  const open=E.status==="open", existing=location.hash!=="#reading-edit/new";
   app.innerHTML=`<div class="ed reading-editor">${libraryHeader(true)}
-    <div class="editor-heading"><h1>${E.entry.revision || E.entry.source?"Edit Reading test":"New Reading test"}</h1>
+    <div class="editor-heading"><h1>${existing?"Edit Reading test":"New Reading test"}</h1>
       <p class="note">${open?"Visible to students in this browser":"Draft · hidden from students"} · Changes are saved in this browser.</p></div>
     <div class="edtop">
       <div class="field"><label for="rename-reading">Test name</label><input type="text" id="rename-reading" data-path="title" value="${esc(E.title)}" maxlength="160"></div>
@@ -2432,7 +2432,7 @@ function renderReadingEditor(){
       <span class="note" id="saved" aria-live="polite">${E.unsaved?"Unsaved changes":E.entry.revision?"Saved":""}</span>
       <button class="ghost" id="try">Preview</button><button class="ghost" id="save-reading">${open?"Save changes":"Save draft"}</button>
       <button class="${open?"ghost":"pri"}" id="openbtn">${open?"Hide from students":"Show to students"}</button>
-      ${E.entry.revision || E.entry.source?`<button class="ghost delete-test" id="delete-test">Delete test</button>`:""}
+      ${existing?`<button class="ghost delete-test" id="delete-test">Delete test</button>`:""}
     </div>
     <p class="err" id="reading-save-error" role="alert" tabindex="-1"></p><div id="probs"></div><div id="edbody">${edSection()}</div></div>`;
   bindEditor(); showProbs();
