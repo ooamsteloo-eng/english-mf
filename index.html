@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>English MF</title>
-<meta name="claude:search" content="A computer-based mock IELTS Academic test site named English MF: students enter their name, choose an open test and take Listening, Reading and Writing with timers, navigation and autosave. The teacher's room has a test editor (gap fill, lists, multiple choice, True/False/Not Given, matching, pictures, MP3 recordings), a students list with automatic Listening and Reading bands, Writing grading and result release. Minimal white interface for phone and computer; a prototype with a short demo test.">
+<meta name="claude:search" content="A computer-based mock IELTS Academic test site named English MF: students enter their name, choose an open test and take Listening, Reading and Writing with timers, navigation and autosave. The teacher's room has a test editor (gap fill, lists, multiple choice, True/False/Not Given, matching, pictures, MP3 recordings), a students list with automatic Listening and Reading bands, Writing grading and result release. Includes an IELTS Reading practice library for Academic and General Training.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -42,7 +42,35 @@ a{color:var(--blue)}
 .err{color:var(--bad);font-weight:600;min-height:1.5em;margin:8px 0}
 .homefoot{display:flex;justify-content:center;gap:22px;flex-wrap:wrap;padding:18px;color:var(--mut);font-size:14px}
 .homefoot a{color:var(--mut)}
-.demo{font-size:13px;color:var(--mut);text-align:center;padding:0 16px 18px;margin:0}
+.reading-library{width:min(100% - 32px, 960px);margin:0 auto;padding:48px 0}
+.library-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.library-header .logo{font-size:28px;color:var(--ink);text-decoration:none}
+.library-filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin-top:22px}
+.library-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.library-card{border:1px solid var(--line);padding:16px;border-radius:12px;display:grid;gap:8px;align-content:start}
+.library-card h2{font-size:18px;margin:0}
+.library-card p{margin:0}
+.library-card .row{margin:4px 0 0}
+.library-pages{display:flex;align-items:center;gap:12px;justify-content:center;margin-top:20px}
+.practice-content img,.passage img{max-width:100%;height:auto}
+.practice-content table,.passage table{width:100%;border-collapse:collapse}
+.practice-content td,.practice-content th,.passage td,.passage th{border:1px solid var(--line);padding:6px;overflow-wrap:anywhere}
+.practice-content .qn{font-weight:600}
+.practice-content .opt{margin:5px 0;font-weight:400}
+.practice-content .match-option{text-align:center}
+.practice-content .match-option input{width:20px;height:20px;vertical-align:middle;cursor:pointer}
+.practice-content .gapq select{max-width:min(20em,100%)}
+.practice-content .wordbox{margin:12px 0}
+.practice-content .num{margin-left:3px}
+.practice-content .gapq{display:inline-flex;align-items:center;vertical-align:middle;margin:3px 2px}
+.practice-content .gapq input,.practice-content .gapq select{max-width:100%;width:9em;padding:3px 6px}
+.practice-content .gapq select{width:auto}
+.practice-content p{margin:8px 0}
+@media(max-width:640px){
+  .library-filters,.library-grid{grid-template-columns:1fr}
+  .reading-library{padding:24px 0}
+}
+
 
 .exam{height:100%;display:grid;grid-template-rows:auto auto 1fr auto}
 .top{background:var(--bar);color:#fff;display:flex;align-items:center;gap:14px;padding:8px 14px;flex-wrap:wrap}
@@ -189,96 +217,9 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--soft)}
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="in" id="modalIn"></div></div>
 <audio id="audio" preload="auto"></audio>
 
-<!-- ================= TEST CONTENT =================
-     One test = one JSON block. This demo test was written for the prototype (it is not taken from any book).
-     In the real site the answer keys are kept on the server, not in the page. -->
-<script type="application/json" id="test">
-{
-  "id": "demo-1",
-  "title": "IELTS Academic mock test (demo)",
-  "listening": {
-    "audio": "listening-demo.mp3",
-    "reviewSeconds": 120,
-    "parts": [
-      {"title": "Part 1", "groups": [
-        {"type": "gap", "title": "Questions 1–5",
-         "instructions": "Complete the notes below. Write ONE WORD AND/OR A NUMBER for each answer.",
-         "text": "<b>Riverside Community Arts Centre – course booking</b><br>Course: beginners' {1}<br>Day: {2} evenings<br>Classes start at: {3} pm<br>Cost per term: £{4}<br>Name: Anna {5}",
-         "answers": {"1": ["guitar"], "2": ["thursday", "thursdays"], "3": ["7", "seven", "7.00", "7:00"], "4": ["85", "eighty-five", "eighty five"], "5": ["harlow"]}}
-      ]},
-      {"title": "Part 2", "groups": [
-        {"type": "mcq", "title": "Questions 6–8", "instructions": "Choose the correct letter, A, B or C.",
-         "questions": [
-           {"n": 6, "q": "The museum building was originally", "options": ["a railway station.", "a factory.", "a school."], "answer": "B"},
-           {"n": 7, "q": "The café is closed on", "options": ["Mondays.", "weekends.", "Wednesdays."], "answer": "C"},
-           {"n": 8, "q": "The guide recommends that visitors start", "options": ["on the top floor.", "in the garden.", "in the shop."], "answer": "A"}
-         ]},
-        {"type": "multi", "title": "Questions 9–10", "instructions": "Choose TWO letters, A–E.",
-         "ns": [9, 10], "q": "Which TWO things can visitors do at no extra cost?",
-         "options": ["join a guided tour", "borrow an audio guide", "take photographs", "attend the children's workshop", "use the car park"],
-         "answers": ["B", "C"]}
-      ]}
-    ]
-  },
-  "reading": {
-    "seconds": 3600,
-    "parts": [
-      {"title": "Passage 1",
-       "passage": "<h2>The rise of the urban beekeeper</h2><p>In the last two decades, beekeeping has moved from the countryside into cities. The rooftops of hotels, offices and even opera houses in London, Paris and New York now support hives. Supporters argue that cities offer bees a surprisingly rich diet: parks, gardens and street trees flower at different times, so food is available for much of the year, whereas farmland planted with a single crop may provide flowers for only a few weeks.</p><p>Urban honey also tends to be free of the pesticides used in intensive agriculture, although it can contain traces of pollution from traffic. Scientists at one German university found that these levels were well below safety limits.</p><p>However, not everyone welcomes the trend. Some ecologists warn that too many honeybee colonies can compete with wild bees for the same flowers. In parts of central London, the number of hives doubled between 2008 and 2013, and researchers now believe the city may have reached its limit. They recommend that new beekeepers plant flowers rather than add more hives.</p><p>For many city dwellers, the attraction is educational. Schools that keep bees report that children become more interested in science, and several companies now offer beekeeping courses as a team-building activity for their staff.</p>",
-       "groups": [
-        {"type": "tfng", "title": "Questions 1–5", "instructions": "Do the following statements agree with the information given in the passage? Choose TRUE, FALSE or NOT GIVEN.",
-         "options": ["TRUE", "FALSE", "NOT GIVEN"],
-         "questions": [
-           {"n": 1, "q": "Cities can provide food for bees over a longer period than some farmland.", "answer": "TRUE"},
-           {"n": 2, "q": "Honey produced in cities contains no pollution at all.", "answer": "FALSE"},
-           {"n": 3, "q": "City honey sells for a higher price than country honey.", "answer": "NOT GIVEN"},
-           {"n": 4, "q": "The number of hives in parts of central London doubled in five years.", "answer": "TRUE"},
-           {"n": 5, "q": "Researchers advise new beekeepers to keep more hives.", "answer": "FALSE"}
-         ]},
-        {"type": "gap", "title": "Questions 6–8", "instructions": "Complete the sentences. Choose NO MORE THAN TWO WORDS from the passage for each answer.",
-         "text": "Farmland planted with a single {6} may only have flowers for a few weeks.<br>Wild bees may have to {7} with honeybees for the same flowers.<br>Some companies use beekeeping courses as a {8} activity.",
-         "answers": {"6": ["crop"], "7": ["compete"], "8": ["team-building", "team building"]}}
-       ]},
-      {"title": "Passage 2",
-       "passage": "<h2>Telling the time with water</h2><p>Long before mechanical clocks, people measured time with water. The simplest water clock, used in ancient Egypt around 1500 BC, was a stone bowl with a small hole near the bottom. Water dripped out at a steady rate, and marks on the inside of the bowl showed how many hours had passed. Because the pressure of the water fell as the bowl emptied, the flow slowed down, so the marks had to be placed closer together towards the bottom.</p><p>Greek engineers improved the design by adding a second container. Water flowed from an upper tank, which was kept full, into a lower vessel. A float in the lower vessel rose with the water and moved a pointer along a scale. Because the upper tank always held the same amount of water, the flow remained constant.</p><p>The most famous example was built in China in 1088 by Su Song. His clock tower was more than ten metres high and used a large wheel turned by water to ring bells and show the positions of the stars. It was taken apart after the capital was captured, and nobody was able to rebuild it for centuries.</p><p>Water clocks had one serious weakness: in cold weather the water could freeze. For this reason, some later designs used sand or mercury instead.</p>",
-       "groups": [
-        {"type": "dropdown", "title": "Questions 9–11", "instructions": "Complete the summary. Choose the correct word, A–G, for each gap.",
-         "options": ["stone", "wood", "faster", "slower", "closer", "wider", "glass"],
-         "text": "The earliest water clocks were bowls made of {9} with a hole near the bottom. As the water level fell, the flow became {10}, so the hour marks were {11} together near the bottom of the bowl.",
-         "answers": {"9": "A", "10": "D", "11": "E"}},
-        {"type": "gap", "title": "Questions 12–13", "instructions": "Label the diagram. Choose ONE WORD from the passage for each answer.",
-         "image": "greek",
-         "text": "{12} – rises as the lower vessel fills<br>{13} – moves along the scale",
-         "answers": {"12": ["float"], "13": ["pointer"]}},
-        {"type": "mcq", "title": "Questions 14–15", "instructions": "Choose the correct letter, A, B, C or D.",
-         "questions": [
-           {"n": 14, "q": "Su Song's clock tower was not rebuilt for centuries because", "options": ["it was too expensive.", "nobody could work out how to do it.", "it had been destroyed by fire.", "the water inside it froze."], "answer": "B"},
-           {"n": 15, "q": "Some later clocks used sand or mercury because", "options": ["they were cheaper than water.", "water can freeze.", "they were more accurate.", "they were easier to find."], "answer": "B"}
-         ]}
-       ]}
-    ]
-  },
-  "writing": {
-    "seconds": 3600,
-    "tasks": [
-      {"title": "Task 1", "minWords": 150, "suggested": "about 20 minutes", "image": "chart",
-       "prompt": "The chart below shows the percentage of households in one country that owned three types of device in 2005, 2015 and 2025.<br><br>Summarise the information by selecting and reporting the main features, and make comparisons where relevant.<br><br>Write at least 150 words."},
-      {"title": "Task 2", "minWords": 250, "suggested": "about 40 minutes",
-       "prompt": "Some people believe that university students should be free to study any subject they like. Others think that students should only study subjects that will be useful in their future careers.<br><br>Discuss both views and give your own opinion.<br><br>Give reasons for your answer and include any relevant examples from your own knowledge or experience.<br><br>Write at least 250 words."}
-    ]
-  },
-  "bands": {
-    "note": "This demo test is shorter than a real one, so raw scores are scaled to 40 questions before conversion to a band.",
-    "listening": [[39,9],[37,8.5],[35,8],[32,7.5],[30,7],[26,6.5],[23,6],[18,5.5],[16,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]],
-    "reading": [[39,9],[37,8.5],[35,8],[33,7.5],[30,7],[27,6.5],[23,6],[19,5.5],[15,5],[13,4.5],[10,4],[8,3.5],[6,3],[4,2.5],[0,0]]
-  }
-}
-</script>
-
 <script>
 {
-const DEMO = JSON.parse(document.getElementById("test").textContent);
-let T = DEMO;
+let T;
 const TEACHER_PASSWORD = "teacher"; // only when the site has no shared storage (CLOUD_URL is empty)
 // The address of the storage script on the teacher's Google account (apps-script/Code.gs, deployed as a web app).
 // Empty: everything stays in this browser, as in the demo.
@@ -335,6 +276,18 @@ function scoreSection(name, ans, t = T){
   ans = ans || {};
   const res = {};
   t[name].parts.forEach(p => p.groups.forEach(g => {
+    if (g.type==="readingForm") {
+      for (const [n, acc] of Object.entries(g.answers)) {
+        const given = ans[n] || "";
+        res[n] = {given, key:acc.join(" / "), ok:!!given && acc.some(a=>norm(a)===norm(given)), hasKey:acc.length > 0};
+      }
+      for (const ns of g.multi) {
+        const choices = (ans[ns[0]] || "").split("").filter(Boolean);
+        const keys = [...new Set(ns.flatMap(n=>g.answers[n]))];
+        const correct = choices.filter(c=>keys.includes(c)).length;
+        ns.forEach((n,i) => { res[n] = {given:choices[i] || "", key:keys.join(", "), ok:i<correct, hasKey:keys.length===ns.length}; });
+      }
+    }
     if (g.type==="gap") for (const [n,acc] of Object.entries(g.answers||{})) res[n] = {given:ans[n]||"", key:acc[0], ok:acc.some(a=>norm(a)===norm(ans[n]))};
     if (g.type==="dropdown") for (const [n,k] of Object.entries(g.answers||{})) res[n] = {given:optName(g,ans[n]), key:optName(g,k), ok:ans[n]===k};
     if (QTYPES.includes(g.type)) (g.questions||[]).forEach(q => { const m = g.type==="match"; res[q.n] = {given:m?optName(g,ans[q.n]):(ans[q.n]||""), key:m?optName(g,q.answer):q.answer, ok:!!ans[q.n] && ans[q.n]===q.answer}; });
@@ -353,9 +306,9 @@ function roundBand(x){ const f = x - Math.floor(x); return Math.floor(x) + (f < 
 let memDB = null;
 const DB_KEY = CLOUD_URL ? "emf_db_c" : "emf_db";
 const Store = {
-  _db(){ try { const v = JSON.parse(localStorage.getItem(DB_KEY)); if (v) return v; } catch {} return memDB || (memDB = CLOUD_URL ? {} : seed()); },
+  _db(){ try { const v = JSON.parse(localStorage.getItem(DB_KEY)); if (v) return v; } catch {} return memDB || (memDB = {}); },
   _save(db){ memDB = db; try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {} },
-  list(){ return Object.values(this._db()).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)); },
+  list(){ return Object.values(this._db()).filter(r => !r.sample).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)); },
   get(id){ return this._db()[id]; },
   put(rec){ rec.savedAt = now(); this.keep(rec); if (CLOUD_URL && !rec.preview) Cloud.pushAttempt(rec); },
   keep(rec){ const db = this._db(); db[rec.id] = rec; this._save(db); }, // this browser only
@@ -367,19 +320,9 @@ let memCur = null;
 const Cur = { get(){ try { return localStorage.getItem("emf_cur") ?? memCur; } catch { return memCur; } },
               set(id){ memCur = id; try { id ? localStorage.setItem("emf_cur", id) : localStorage.removeItem("emf_cur"); } catch {} } };
 
-function seed(){
-  const t = Date.now() - 3*864e5;
-  return {sample: {id:"sample", sample:true, first:"Sample", last:"Student", testId:DEMO.id, startedAt:t, status:"submitted",
-    section:"done", started:{}, ends:{}, flags:{}, leaves:[{t:t+25*6e4, s:"reading"}], submittedAt:t+150*6e4,
-    ans:{listening:{1:"guitar",2:"Tuesday",3:"7",4:"85",5:"harlow",6:"B",7:"C",8:"B",9:"BC"},
-         reading:{1:"TRUE",2:"FALSE",3:"TRUE",4:"TRUE",5:"FALSE",6:"crop",7:"compete",8:"team building",9:"A",10:"D",11:"F",12:"float",13:"scale",14:"B",15:"B"},
-         writing:{0:"The bar chart compares the proportion of households that owned laptops, tablets and smart speakers in 2005, 2015 and 2025.\n\nOverall, ownership of all three devices rose over the period, and laptops remained the most common device throughout.\n\n(Short sample answer for the demo.)",
-                  1:"Many people argue that university is a place to follow your interests, while others believe it should prepare students for work.\n\n(Short sample answer for the demo.)"}}}};
-}
-
 /* ---------- state ---------- */
 let S = null, tick = null, curQ = null, showPane = "p", wTask = 0, audioDur = 0;
-function save(){ if (S) Store.put(S); }
+function save(){ if (S?.practice) Practice.save(S); else if (S) Store.put(S); }
 const audio = document.getElementById("audio");
 function secDuration(name){ return name==="listening" ? Math.ceil(audioDur) + T.listening.reviewSeconds : T[name].seconds; }
 /* The Listening recording can be one file or several files (one per part), played one after another. */
@@ -1198,19 +1141,147 @@ function buildFromText(testText, keyText, testNo){
 
 /* ---------- routing ---------- */
 async function route(){
-  clearInterval(tick); stopProtect(); closeModal();
+  clearInterval(tick); stopProtect(); closeModal(); audio.pause();
   const h = location.hash.slice(1);
+  S = null;
   if (h === "teacher") return teacherGate(teacher);
   if (h === "tests") return teacherGate(testsPage);
   if (h === "import") return teacherGate(importPage);
   if (h === "import-pages") return teacherGate(pagesImportPage);
   if (h.startsWith("edit/")) return teacherGate(() => editor(decodeURIComponent(h.slice(5))));
   if (h === "result") return resultLookup();
+  if (h === "reading") return readingLibrary();
+  if (h.startsWith("reading/")) return readingPractice(h.slice(8));
+  if (h === "assigned") return home();
   const id = Cur.get(), rec = id && Store.get(id), t = rec && (rec.preview || !CLOUD_URL ? Tests.get(rec.testId) : Open.get(rec.testId));
   if (rec && rec.status === "in-progress" && t) { if (CLOUD_URL) loading("Loading the test…"); await useTest(t); S = rec; return resume(); }
+  if (!h) return readingLibrary();
   home();
 }
 addEventListener("hashchange", route);
+
+/* ---------- IELTS Reading practice ---------- */
+let libraryRequest, catalogView = {query:"", format:"", category:"", page:0};
+const Practice = {
+  get(id){
+    try { return JSON.parse(localStorage.getItem("emf_reading_" + id)); } catch { return null; }
+  },
+  save(attempt){
+    try { localStorage.setItem("emf_reading_" + attempt.testId, JSON.stringify(attempt)); } catch {}
+  }
+};
+async function readingData(file){
+  const response = await fetch("reading/" + file + ".json");
+  if (!response.ok) throw new Error("Reading practice is unavailable");
+  return response.json();
+}
+function readingCatalog(){
+  return libraryRequest ||= readingData("catalog").catch(error => {
+    libraryRequest = null;
+    throw error;
+  });
+}
+const libraryHeader = () => `<header class="library-header"><a class="logo" href="#reading">English <i>MF</i></a>
+  <nav class="row" style="margin:0"><a href="#assigned">Assigned tests</a><a href="#teacher">Teacher</a></nav></header>`;
+function readingError(retry){
+  app.innerHTML = `<main class="reading-library">${libraryHeader()}<h1>IELTS Reading practice</h1>
+    <p role="alert">Unable to load Reading practice. Please try again.</p>
+    <div class="row"><button class="pri" id="retry">Try again</button><a href="#reading">All tests</a></div></main>`;
+  $("#retry").addEventListener("click", retry);
+}
+async function readingLibrary(){
+  const hash = location.hash;
+  app.innerHTML = `<main class="reading-library">${libraryHeader()}<h1>IELTS Reading practice</h1><p role="status">Loading tests…</p></main>`;
+  let entries;
+  try { entries = await readingCatalog(); }
+  catch { if (location.hash === hash) readingError(readingLibrary); return; }
+  if (location.hash !== hash) return;
+  const categories = [...new Map(entries.map(t => [t.category,t.categoryLabel]))];
+  app.innerHTML = `<main class="reading-library">${libraryHeader()}<h1>IELTS Reading practice</h1>
+    <div class="library-filters">
+      <div class="field"><label for="testsearch">Search tests</label><input id="testsearch" type="text" placeholder="e.g. Cambridge IELTS 21"></div>
+      <div class="field"><label for="testformat">Test type</label><select id="testformat"><option value="">All types</option><option value="Academic">Academic</option><option value="General Training">General Training</option><option value="Basic">Basic</option></select></div>
+      <div class="field"><label for="testcategory">Series</label><select id="testcategory"><option value="">All series</option>${categories.map(([id,label]) => `<option value="${esc(id)}">${esc(label)}</option>`).join("")}</select></div>
+    </div>
+    <p class="note" id="testcount" role="status"></p><div class="library-grid" id="testlist"></div>
+    <div class="library-pages" id="testpages"><button class="ghost" id="prevpage">Previous</button><span id="pagecount"></span><button class="ghost" id="nextpage">Next</button></div>
+    <p class="note">Source <a href="https://engnovate.com/ielts-reading-tests/">Engnovate</a></p></main>`;
+  const search = $("#testsearch"), format = $("#testformat"), category = $("#testcategory"), list = $("#testlist");
+  search.value = catalogView.query; format.value = catalogView.format; category.value = catalogView.category;
+  function draw(){
+    const {query, format, category, page} = catalogView;
+    const rows = entries.filter(t => (!format || t.format === format) && (!category || t.category === category) &&
+      norm(t.title).includes(norm(query)));
+    const pageSize = 24, pages = Math.ceil(rows.length / pageSize);
+    $("#testcount").textContent = `${rows.length} ${rows.length === 1 ? "test" : "tests"}`;
+    list.innerHTML = rows.slice(page*pageSize, (page+1)*pageSize).map(t => {
+      const state = t.available && Practice.get(t.id)?.status;
+      const stats = t.available ? `${t.questions} questions · ${t.minutes} min` : "Available on Engnovate";
+      const keys = t.marked === 0 ? "Answer key unavailable" : t.marked < t.questions ? "Partial answer key" : "";
+      return `<article class="library-card"><p class="note">${esc(t.format)} · ${esc(stats)}</p><h2>${esc(t.title)}</h2>${keys ? `<p class="note">${keys}</p>` : ""}
+        <div class="row">${t.available
+          ? `<a class="btnlike pri" href="#reading/${esc(t.id)}">${state === "checked" ? "View result" : state === "in-progress" ? "Continue" : "Open test"}</a>`
+          : `<a class="btnlike ghost" href="${esc(t.source)}">Open on Engnovate</a>`}</div></article>`;
+    }).join("") || "<p>No tests match these filters.</p>";
+    $("#testpages").classList.toggle("hidden", pages <= 1);
+    $("#prevpage").disabled = page === 0;
+    $("#nextpage").disabled = page >= pages-1;
+    $("#pagecount").textContent = `Page ${page+1} of ${pages}`;
+  }
+  function filter(){
+    catalogView = {query:search.value, format:format.value, category:category.value, page:0};
+    draw();
+  }
+  search.addEventListener("input", filter);
+  format.addEventListener("change", filter);
+  category.addEventListener("change", filter);
+  $("#prevpage").addEventListener("click", () => { catalogView.page--; draw(); list.scrollIntoView(); });
+  $("#nextpage").addEventListener("click", () => { catalogView.page++; draw(); list.scrollIntoView(); });
+  draw();
+}
+function newReadingAttempt(id){
+  return {practice:true, testId:id, status:"in-progress", section:"reading", started:{}, ends:{},
+    ans:{reading:{}}, flags:{}, part:{}};
+}
+async function readingPractice(id){
+  const hash = location.hash;
+  loading("Loading Reading practice…");
+  let entry, reading;
+  try {
+    entry = (await readingCatalog()).find(t => t.id === id);
+    if (!entry?.available) throw new Error("Test is unavailable");
+    reading = await readingData("tests/" + id);
+  } catch {
+    if (location.hash === hash) readingError(() => readingPractice(id));
+    return;
+  }
+  if (location.hash !== hash) return;
+  T = {title:entry.title, source:entry.source, answersSource:entry.answersSource, bands:{reading:reading.bands}, listening:{}, reading};
+  IDX = {reading:indexSection(reading)};
+  curQ = null;
+  showPane = "p";
+  S = Practice.get(id) || newReadingAttempt(id);
+  if (S.status === "checked") return readingResults();
+  resume();
+}
+function readingResults(timeUp){
+  const {res,raw,total,band} = scoreSection("reading", S.ans.reading);
+  const marked = Object.values(res).filter(r => r.hasKey).length;
+  app.innerHTML = `<main class="reading-library">${libraryHeader()}<p class="ptitle">${esc(T.title)}</p><h1>Reading result</h1>
+    ${timeUp ? "<p>The time for Reading has ended.</p>" : ""}
+    ${marked === total ? `<p><strong>${raw} / ${total}</strong> correct${T.reading.bands && total === 40 ? ` · Estimated band <strong>${band.toFixed(1)}</strong>` : ""}</p>`
+      : marked ? `<p><strong>${raw} / ${marked}</strong> correct among questions with a published key. ${total-marked} could not be scored.</p>`
+      : "<p>The answer key is unavailable. You can review your responses below.</p>"}
+    <div class="row"><a class="btnlike pri" href="#reading">All Reading tests</a><button id="retake" class="ghost">Retake test</button>
+      <a href="${esc(T.answersSource || T.source)}">View on Engnovate</a></div>
+    <div class="scroll"><table><thead><tr><th>Question</th><th>Your answer</th><th>Answer key</th><th>Result</th></tr></thead>
+    <tbody>${Object.entries(res).map(([n,r]) => `<tr><td>${n}</td><td>${esc(r.given || "—")}</td><td>${esc(r.key || "—")}</td><td>${r.hasKey ? r.ok ? "Correct" : "Incorrect" : "Unscored"}</td></tr>`).join("")}</tbody></table></div></main>`;
+  $("#retake").addEventListener("click", () => {
+    S = newReadingAttempt(S.testId);
+    curQ = null; showPane = "p";
+    save(); intro();
+  });
+}
 
 /* ---------- home ---------- */
 function loading(msg){ app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">${esc(msg)}</p></div></div></div>`; }
@@ -1219,7 +1290,7 @@ async function home(){
   let open;
   if (CLOUD_URL) {
     loading("Loading…");
-    try { open = (await api("openTests")).tests.map(x => ({id: x.id, title: x.title, code: x.hasCode ? "*" : ""})); }
+    try { open = (await api("openTests")).tests.filter(x => x.id !== "demo-1").map(x => ({id: x.id, title: x.title, code: x.hasCode ? "*" : ""})); }
     catch {
       app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo" id="logo">English <i>MF</i></div>
         <p class="err">${NET}</p><div class="row"><button class="pri" id="again">Try again</button></div></div></div></div>`;
@@ -1228,7 +1299,7 @@ async function home(){
   } else open = Tests.list().filter(t => t.status === "open");
   app.innerHTML = `<div class="home"><div class="hero"><div class="box">
     <div class="logo" id="logo">English <i>MF</i></div>
-    <p class="sub">IELTS Academic mock test · Listening, Reading, Writing</p>
+    <p class="sub">Assigned IELTS tests</p>
     ${open.length ? `<form id="f" novalidate>
       <div class="field"><label for="fn">First name</label><input id="fn" type="text" autocomplete="given-name"></div>
       <div class="field"><label for="ln">Last name</label><input id="ln" type="text" autocomplete="family-name"></div>
@@ -1236,7 +1307,7 @@ async function home(){
       <div class="field hidden" id="codef"><label for="code">Access code</label><input id="code" type="text" autocomplete="off" autocapitalize="off"></div>
       <p class="err" id="err"></p>
       <button class="pri" style="width:100%">Start the test</button>
-    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div></div></div></div>`;
+    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div><div class="row"><a href="#reading">Reading practice</a><a href="#result">See your result</a></div></div></div></div>`;
   teacherDoor();
   if (!open.length) return;
   const chosen = () => open.length > 1 ? open.find(x => x.id === $("#tt").value) : open[0];
@@ -1299,9 +1370,9 @@ const INFO = {
 function intro(){
   const name = S.section, [title, list, btn] = INFO[name];
   app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}
-    <div class="center"><div class="card"><p class="ptitle">Section ${ORDER.indexOf(name)+1} of 3</p><h1>${title}</h1>
-    <ul>${list.map(x=>`<li>${x.replace(/\b60 minutes/, `${Math.round(T[name].seconds/60)} minutes`).replace(/\b2 minutes/, `${Math.round(T.listening.reviewSeconds/60)} minutes`)}</li>`).join("")}<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li></ul>
-    <div class="row"><button class="pri" id="go">${btn}</button></div></div></div></div>`;
+    <div class="center"><div class="card">${S.practice ? `<p class="ptitle">${esc(T.title)}</p>` : `<p class="ptitle">Section ${ORDER.indexOf(name)+1} of 3</p>`}<h1>${title}</h1>
+    <ul>${list.map(x=>`<li>${x.replace(/\b60 minutes/, `${Math.round(T[name].seconds/60)} minutes`).replace(/\b2 minutes/, `${Math.round(T.listening.reviewSeconds/60)} minutes`)}</li>`).join("")}${S.practice ? "<li>Your progress is saved in this browser.</li>" : "<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li>"}</ul>
+    <div class="row"><button class="pri" id="go">${btn}</button>${S.practice ? `<a href="${esc(T.source)}" target="_blank" rel="noopener">Source on Engnovate</a>` : ""}</div></div></div></div>`;
   $("#go").addEventListener("click", () => {
     S.started[name] = now();
     if (name==="listening") { playFrom(0); if (audioDur) S.ends.listening = S.started.listening + secDuration("listening")*1000; }
@@ -1319,7 +1390,7 @@ function resume(){
 /* ---------- exam shell ---------- */
 const ORDER = ["listening","reading","writing"];
 function topBar(withTimer=true){
-  return `<div class="top"><span class="logo" title="Start page">English <i>MF</i></span><span class="who">${S.preview ? "Preview" : esc(S.first)+" "+esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}<button class="exitb" id="exitb" type="button">Exit</button></div>`;
+  return `<div class="top"><span class="logo" title="Start page">English <i>MF</i></span><span class="who">${S.practice ? esc(T.title) : S.preview ? "Preview" : esc(S.first)+" "+esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}<button class="exitb" id="exitb" type="button">Exit</button></div>`;
 }
 // Exit: back to the start page. Answers are kept; entering the same name and test again continues the attempt.
 // The section timer keeps running while the student is away, as in the real exam.
@@ -1331,12 +1402,20 @@ function leaveNow(){
   if (location.hash) location.hash = ""; else home();
 }
 function exitExam(){
-  if (!S) return home();
+  if (!S) return readingLibrary();
   if (S.preview) {
     const tid = S.testId;
     modal(`<h2>Leave the preview?</h2><p>This try is not saved.</p><div class="row"><button class="pri" id="mYes">Back to the editor</button><button id="mNo">Stay</button></div>`);
     $("#mYes").addEventListener("click", () => { clearInterval(tick); try { audio.pause(); } catch {} stopProtect(); closeModal(); Store.del(S.id); Cur.set(null); S = null; location.hash = "edit/" + tid; });
     $("#mNo").addEventListener("click", closeModal); return;
+  }
+  if (S.practice) {
+    if (S.status !== "in-progress" || !S.started.reading) { location.hash = "reading"; return; }
+    modal(`<h2>Leave the practice test?</h2><p>Your answers are saved in this browser. The timer keeps running.</p>
+      <div class="row"><button class="pri" id="mYes">Back to Reading practice</button><button id="mNo">Stay</button></div>`);
+    $("#mYes").addEventListener("click", () => { location.hash = "reading"; });
+    $("#mNo").addEventListener("click", closeModal);
+    return;
   }
   if (S.status !== "in-progress") return leaveNow();
   const running = !!S.started?.[S.section];
@@ -1348,13 +1427,13 @@ function exitExam(){
 }
 function section(resumed){
   const name = S.section, title = INFO[name][0];
-  startProtect();
+  if (!S.practice) startProtect();
   const reading = name==="reading";
   const body = name==="writing" ? `<div class="body"><div class="wr" id="wr"></div></div>`
     : (reading ? `<div class="tabs"><button id="tp" class="${showPane==="p"?"on":""}">Passage</button><button id="tq" class="${showPane==="q"?"on":""}">Questions</button></div>` : "") +
       `<div class="body"><div id="parts" class="${reading?"split":"one"}" data-show="${showPane}"></div></div>`;
   const rows = ["auto","auto"]; if (S.leftNotice) rows.push("auto"); if (reading) rows.push("auto"); rows.push("1fr","auto");
-  app.innerHTML = `<div class="exam protect" style="grid-template-rows:${rows.join(" ")}">${topBar()}
+  app.innerHTML = `<div class="exam${S.practice ? "" : " protect"}" style="grid-template-rows:${rows.join(" ")}">${topBar()}
     <div class="secbar"><b>${title}</b><span id="partname" class="note"></span><span class="sp"></span>
       ${name==="listening"?`<span class="audio"><span id="astat">Recording playing</span><label>Volume <input type="range" id="vol" min="0" max="1" step="0.05" value="${audio.volume}"></label></span>`:""}
       ${name!=="writing"?`<button class="ghost" id="flag" title="Mark the selected question to come back to it later">Flag</button>`:""}
@@ -1398,10 +1477,18 @@ function renderPart(pi){
   $("#parts").innerHTML = name==="reading"
     ? `<div class="pane p passage"><p class="ptitle">${esc(p.title)}</p>${p.passage}</div><div class="pane q" id="qpane">${q}</div>`
     : `<div class="pane" id="qpane"><p class="ptitle">${esc(p.title)}</p>${q}</div>`;
+  if (S.practice) {
+    $("#qpane").querySelectorAll("input,select").forEach(el => {
+      if (el.type === "checkbox") el.checked = (A[el.dataset.multi.split(",")[0]] || "").includes(el.value);
+      else if (el.type === "radio") el.checked = A[el.dataset.n] === el.value;
+      else el.value = A[el.dataset.n] || "";
+    });
+  }
   bindInputs(); markFlags();
 }
 const num = n => `<span class="num" data-num="${n}">${n}</span>`;
 function groupHtml(g, A){
+  if (g.type==="readingForm") return `<div class="practice-content">${g.html}</div>`;
   if (g.type==="gap") return `<div class="txt">${g.text.replace(/\{(\d+)\}/g,(_,n)=>`<span class="gapq" data-q="${n}">${num(n)}<input type="text" data-n="${n}" value="${esc(A[n]||"")}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Question ${n}"></span>`)}</div>`;
   if (g.type==="dropdown") return `<div class="wordbox">${g.options.map((o,i)=>`<span><b>${L(i)}</b> ${esc(o)}</span>`).join("")}</div>` +
       `<div class="txt">${g.text.replace(/\{(\d+)\}/g,(_,n)=>`<span class="gapq" data-q="${n}">${num(n)}<select data-n="${n}" aria-label="Question ${n}"><option value=""></option>${g.options.map((o,i)=>`<option value="${L(i)}" ${A[n]===L(i)?"selected":""}>${L(i)} ${esc(o)}</option>`).join("")}</select></span>`)}</div>`;
@@ -1430,7 +1517,8 @@ function bindTabs(){
 function setPane(k){ showPane = k; const p = $("#parts"); if (!p) return; p.dataset.show = k; $("#tp")?.classList.toggle("on",k==="p"); $("#tq")?.classList.toggle("on",k==="q"); }
 function answered(name, n){
   const it = IDX[name].find(i=>i.n===n);
-  if (it.g.type==="multi") return (S.ans[name][it.g.ns[0]]||"").length > it.g.ns.indexOf(n);
+  const multi = it.g.type==="multi" ? it.g.ns : it.g.multi?.find(ns => ns.includes(n));
+  if (multi) return (S.ans[name][multi[0]]||"").length > multi.indexOf(n);
   return String(S.ans[name][n]??"").trim() !== "";
 }
 function renderNav(){
@@ -1457,7 +1545,7 @@ function goQ(n){
   const field = $(`#qpane [data-n="${n}"]`);
   const holder = [...document.querySelectorAll("#qpane [data-q]")].find(e => e.dataset.q.split(" ").includes(String(n)));
   (holder || field)?.scrollIntoView({block:"center"});
-  if (field && field.matches("input[type=text],select")) field.focus({preventScroll:true});
+  if (field?.matches("input[type=text],select")) field.focus({preventScroll:true});
   renderNav();
 }
 function toggleFlag(){
@@ -1492,6 +1580,11 @@ function confirmFinish(){
 }
 function endSection(timeUp){
   clearInterval(tick);
+  if (S.practice) {
+    S.status = "checked";
+    save();
+    return readingResults(timeUp);
+  }
   const name = S.section;
   if (name==="listening") { audio.pause(); trackI = tracks.length; }
   const next = ORDER[ORDER.indexOf(name)+1];
@@ -1567,11 +1660,11 @@ const Tests = {
   _all(){
     let v = null; try { v = JSON.parse(localStorage.getItem(TESTS_KEY)); } catch {}
     if (!v) v = memTests;
-    if (!v) { v = CLOUD_URL ? {} : {[DEMO.id]: {...structuredClone(DEMO), status:"open", demo:true, updatedAt:now()}}; this._save(v); }
+    if (!v) v = {};
     return v;
   },
   _save(v){ memTests = v; try { localStorage.setItem(TESTS_KEY, JSON.stringify(v)); return true; } catch { return !!CLOUD_URL; } },
-  list(){ return Object.values(this._all()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
+  list(){ return Object.values(this._all()).filter(t => t.id !== "demo-1").sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
   get(id){ return this._all()[id]; },
   put(t){ const v = this._all(); t.updatedAt = now(); delete t.forStudent; v[t.id] = t; const ok = this._save(v); if (CLOUD_URL) Cloud.pushTest(t.id); return ok; },
   del(id){ const v = this._all(); delete v[id]; this._save(v); if (CLOUD_URL) Cloud.deleteTest(id); }
@@ -2088,7 +2181,7 @@ function teacher(){
       <td>${r.leaves.length ? `<span class="bad">${r.leaves.length} ${r.leaves.length===1?"time":"times"}</span>` : "no"}</td></tr>`; }).join("")}
     </tbody></table></div>${rows.length?"":`<p class="note">No students yet.</p>`}</div>`;
   app.querySelectorAll("tr[data-id]").forEach(tr => { const open = () => student(tr.dataset.id); tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key==="Enter") open(); }); });
-  $("#reset")?.addEventListener("click", () => { modal(`<h2>Clear student data?</h2><p>All attempts saved in this browser will be removed. Tests stay. The sample student will come back.</p><div class="row"><button class="danger" id="mYes">Clear</button><button id="mNo">Cancel</button></div>`);
+  $("#reset")?.addEventListener("click", () => { modal(`<h2>Clear student data?</h2><p>All attempts saved in this browser will be removed. Tests stay.</p><div class="row"><button class="danger" id="mYes">Clear</button><button id="mNo">Cancel</button></div>`);
     $("#mYes").addEventListener("click", () => { Store.reset(); closeModal(); teacher(); }); $("#mNo").addEventListener("click", closeModal); });
 }
 function student(id){

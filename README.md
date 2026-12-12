@@ -1,10 +1,10 @@
 # English MF
 
-A computer-based mock IELTS Academic test: Listening, Reading and Writing with section timers, auto-scored Listening and Reading, and a teacher page for Writing marks.
+English MF opens an IELTS Reading practice library with Academic, General Training and Basic tests from [Engnovate](https://engnovate.com/ielts-reading-tests/). Students can search by title, filter by series or test type, and complete timed practice on desktop or mobile. Progress and results stay in their browser. Results show which questions can be checked against published answer keys.
 
-This is a prototype. The test in it is demo content written for this site, and the audio is a synthetic voice recording. Student answers are kept only in the browser that took the test until a shared storage is connected.
+Open the published site or serve the repository over HTTP for local development. The library loads its catalog from `reading/catalog.json` and fetches an individual test only when the student opens it.
 
-Open `index.html` in a browser, or the published page once GitHub Pages is on.
+Assigned tests are available at `#assigned`. Teachers can create tests and grade student writing at `#teacher`. The original built-in demo is retired. A copy already stored in a browser remains available for its existing attempts.
 
 `ocr/eng.traineddata.gz` is the English language data for the text recognition used by the PDF import (from the npm package @tesseract.js-data/eng, MIT; Tesseract data, Apache 2.0). It ships with the site because the page cannot download it from other sites.
 
