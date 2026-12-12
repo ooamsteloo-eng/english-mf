@@ -424,24 +424,46 @@ function home(){
   S = null;
   const open = Tests.list().filter(t => t.status === "open");
   app.innerHTML = `<div class="home"><div class="hero"><div class="box">
-    <div class="logo">English <i>MF</i></div>
+    <div class="logo" id="logo">English <i>MF</i></div>
     <p class="sub">IELTS Academic mock test · Listening, Reading, Writing</p>
     ${open.length ? `<form id="f" novalidate>
       <div class="field"><label for="fn">First name</label><input id="fn" type="text" autocomplete="given-name"></div>
       <div class="field"><label for="ln">Last name</label><input id="ln" type="text" autocomplete="family-name"></div>
-      ${open.length > 1 ? `<div class="field"><label for="tt">Test</label><select id="tt">${open.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")}</select></div>` : ""}
+      ${open.length > 1 ? `<div class="field"><label for="tt">Choose a test</label><select id="tt">${open.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")}</select></div>` : ""}
+      <div class="field hidden" id="codef"><label for="code">Access code</label><input id="code" type="text" autocomplete="off" autocapitalize="off"></div>
       <p class="err" id="err"></p>
       <button class="pri" style="width:100%">Start the test</button>
-    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}</div></div>
-    <div><div class="homefoot"><a href="#result">My result</a><a href="#teacher">Teacher</a></div>
-    <p class="demo">Prototype. Tests and answers are kept only in this browser for now.</p></div></div>`;
-  $("#f")?.addEventListener("submit", e => {
+    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div></div></div></div>`;
+  // the teacher's room opens with three quick clicks on the name of the site, or at the address ending in #teacher
+  let clicks = 0, clickT = 0;
+  $("#logo").addEventListener("click", () => { clicks = now() - clickT < 600 ? clicks + 1 : 1; clickT = now(); if (clicks >= 3) location.hash = "teacher"; });
+  if (!open.length) return;
+  const chosen = () => open.length > 1 ? Tests.get($("#tt").value) : open[0];
+  const showCode = () => $("#codef").classList.toggle("hidden", !String(chosen()?.code || "").trim());
+  $("#tt")?.addEventListener("change", showCode); showCode();
+  $("#f").addEventListener("submit", async e => {
     e.preventDefault();
-    const first = $("#fn").value.trim(), last = $("#ln").value.trim(), t = open.length > 1 ? Tests.get($("#tt").value) : open[0];
+    const first = $("#fn").value.trim(), last = $("#ln").value.trim(), t = chosen();
     if (!first || !last) { $("#err").textContent = "Please enter your first name and last name."; return; }
-    if (Store.findByName(first,last).some(r => r.testId===t.id)) { $("#err").textContent = "This name has already taken this test. Only one attempt is allowed, so please contact your teacher."; return; }
+    const mine = Store.findByName(first, last), here = mine.find(r => r.testId === t.id);
+    if (here && here.status === "in-progress") { await useTest(t); S = here; Cur.set(here.id); return resume(); }
+    if (here) { // one attempt only: show where this test stands instead of starting again
+      $("#f").classList.add("hidden");
+      $("#out").innerHTML = `<p>${esc(first)}, you have already taken this test.</p>${mine.filter(r => r.status !== "in-progress").map(resultHtml).join("")}
+        <div class="row"><button class="ghost" id="back">Back</button></div>`;
+      $("#back").addEventListener("click", home); return;
+    }
+    const code = String(t.code || "").trim();
+    if (code && norm($("#code").value) !== norm(code)) { $("#err").textContent = "The access code is not right. Please ask your teacher for it."; return; }
     startAttempt(t, first, last, false);
   });
+}
+function resultHtml(r){
+  const tt = Tests.get(r.testId), head = `<h3 style="margin-top:18px">${esc(tt?.title || "Test")}</h3>`;
+  if (r.status !== "checked") return head + `<p><span class="pill wait">Not checked yet</span></p><p class="note">Your teacher has not checked this test yet. Please come back later.</p>`;
+  const g = r.grade;
+  return head + `<div class="bands">${[["Listening",g.L],["Reading",g.R],["Writing",g.W],["Overall",g.overall]].map(([k,v])=>`<div><small>${k}</small><b>${v.toFixed(1)}</b></div>`).join("")}</div>
+    <p class="note">Listening: ${g.Lraw} of ${g.Ltotal} correct. Reading: ${g.Rraw} of ${g.Rtotal} correct.</p>`;
 }
 
 /* ---------- section intro ---------- */
@@ -643,7 +665,7 @@ function endSection(timeUp){
     S.section = "done"; S.status = "submitted"; S.submittedAt = now(); save(); Cur.set(null); stopProtect();
     app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
       <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}Your answers have been sent to your teacher.</p>
-      <p>Your result will appear after your teacher has checked your Writing. You can see it later under “My result” on the start page.</p>
+      <p>Your result will appear after your teacher has checked your Writing. To see it later, open this site again and enter your name and the same test.</p>
       <div class="row"><button class="pri" id="hm">Back to the start page</button></div></div></div></div>`;
     $("#hm").addEventListener("click", () => { if (location.hash) location.hash = ""; else route(); });
   }
@@ -680,11 +702,7 @@ function resultLookup(){
     e.preventDefault();
     const recs = Store.findByName($("#fn").value.trim(), $("#ln").value.trim()), out = $("#out");
     if (!recs.length) { out.innerHTML = `<p class="err">No test found for this name.</p>`; return; }
-    out.innerHTML = recs.map(r => { const tt = Tests.get(r.testId), head = `<h3 style="margin-top:18px">${esc(tt?.title || "Test")}</h3>`;
-    if (r.status !== "checked") return head + `<p><span class="pill wait">Not checked yet</span></p><p class="note">Your teacher has not checked this test yet. Please come back later.</p>`;
-    const g = r.grade;
-    return head + `<div class="bands">${[["Listening",g.L],["Reading",g.R],["Writing",g.W],["Overall",g.overall]].map(([k,v])=>`<div><small>${k}</small><b>${v.toFixed(1)}</b></div>`).join("")}</div>
-      <p class="note">Listening: ${g.Lraw} of ${g.Ltotal} correct. Reading: ${g.Rraw} of ${g.Rtotal} correct.</p>`; }).join("");
+    out.innerHTML = recs.filter(r => r.status !== "in-progress").map(resultHtml).join("") || `<p class="note">This test is not finished yet.</p>`;
   });
 }
 
@@ -836,7 +854,7 @@ function testsPage(){
     <div class="scroll"><table class="stack"><thead><tr><th>Test</th><th>Status</th><th>Questions</th><th>Students</th><th>Changed</th><th>Actions</th></tr></thead><tbody>
     ${list.map(t => { const nL = indexSection(t.listening).length, nR = indexSection(t.reading).length, n = recs.filter(r => r.testId===t.id).length;
       return `<tr><td><b>${esc(t.title)}</b>${t.demo?` <span class="note">(demo)</span>`:""}</td>
-      <td>${t.status==="open"?`<span class="pill ok">Open</span>`:`<span class="pill">Draft</span>`}</td>
+      <td>${t.status==="open"?`<span class="pill ok">Open</span>`:`<span class="pill">Draft</span>`}${String(t.code||"").trim()?`<br><span class="note">Code: ${esc(t.code)}</span>`:""}</td>
       <td>Listening ${nL} · Reading ${nR}</td><td>${n}</td><td>${fmtDate(t.updatedAt)}</td>
       <td><div class="row" style="margin:0;gap:6px"><a class="btnlike mini" href="#edit/${esc(t.id)}">Edit</a><button class="mini ghost" data-dup="${esc(t.id)}">Copy</button><button class="mini ghost" data-exp="${esc(t.id)}">Download</button><button class="mini ghost" data-del="${esc(t.id)}">Delete</button></div></td></tr>`; }).join("")}
     </tbody></table></div>${list.length?"":`<p class="note">No tests yet. Press “New test” to make one.</p>`}
@@ -928,6 +946,7 @@ function renderEditor(){
   const open = E.status === "open";
   app.innerHTML = `<div class="ed"><div class="edtop"><a href="#tests">‹ Tests</a>
       <input type="text" data-path="title" value="${esc(E.title)}" aria-label="Test name">
+      <input type="text" data-path="code" value="${esc(E.code || "")}" placeholder="Access code (optional)" aria-label="Access code for students, optional" style="max-width:15em">
       <span class="note" id="saved">Saved</span>
       <button class="ghost mini" id="try">Try it</button>
       <button class="${open?"ghost":"pri"} mini" id="openbtn">${open?"Close for students":"Open for students"}</button></div>
