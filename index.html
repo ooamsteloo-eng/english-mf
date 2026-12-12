@@ -61,6 +61,7 @@ a{color:var(--blue)}
 .library-card h2{font-size:19px;margin:0;line-height:1.25}
 .library-card p{margin:0}
 .library-card .row{margin:auto 0 0;padding-top:4px}
+button.delete-test{color:var(--bad)}
 .library-pages{display:flex;align-items:center;gap:12px;justify-content:center;margin-top:22px}
 .test-setup{max-width:640px;margin:clamp(20px,5vw,60px) auto 0;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,34px)}
 .test-setup h1{font-size:clamp(27px,4vw,37px);margin:12px 0}
@@ -1257,10 +1258,24 @@ const ReadingEdits = {
     const db = await this.open();
     return new Promise((resolve,reject) => {
       const tx = db.transaction(["entries","versions"],"readwrite");
-      tx.objectStore("entries").put(entry);
-      tx.objectStore("versions").put(reading,entry.revision);
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
+      const entries=tx.objectStore("entries"), current=entries.get(entry.id);
+      current.onsuccess=()=>{
+        if (current.result?.deleted) { tx.abort(); return; }
+        entries.put(entry);
+        tx.objectStore("versions").put(reading,entry.revision);
+      };
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(tx.error || new Error("This test has been deleted."));
+    });
+  },
+  async remove(entry){
+    const db=await this.open();
+    return new Promise((resolve,reject)=>{
+      const tx=db.transaction("entries","readwrite"), entries=tx.objectStore("entries");
+      const current=entries.get(entry.id);
+      current.onsuccess=()=>entries.put({...current.result || entry,deleted:true});
+      tx.oncomplete=resolve;
+      tx.onabort=()=>reject(tx.error);
     });
   }
 };
@@ -1319,7 +1334,7 @@ async function readingLibrary(manage = false){
   catch { if (location.hash === hash) readingError(() => readingLibrary(manage),manage); return; }
   if (location.hash !== hash) return;
   entries = [...assigned.map(t=>({...t, format:"Full IELTS", category:"full-ielts", categoryLabel:"Full IELTS mock tests", available:true, assigned:true})),
-    ...entries.filter(t=>manage || t.status!=="draft")];
+    ...entries.filter(t=>!t.deleted && (manage || t.status!=="draft"))];
   const categories = [...new Map(entries.map(t=>[t.category,t.categoryLabel]))];
   const latest = new Map();
   if (!manage && studentName.first && studentName.last) {
@@ -1354,7 +1369,8 @@ async function readingLibrary(manage = false){
       const stats = t.assigned ? "Listening · Reading · Writing" : t.available ? `${t.questions} questions · ${t.minutes} min` : "Available on Engnovate";
       const status = t.status==="draft" ? "Hidden from students" : t.available ? "Open to students" : "";
       const keys = {none:"Answer key unavailable",partial:`Partial answer key · ${t.marked}/${t.questions}`,full:"Full answer key"}[keyStatus(t)];
-      const action = manage ? `<a class="btnlike pri" href="#${t.assigned?"edit":"reading-edit"}/${esc(t.id)}">Edit test</a>`
+      const action = manage ? `${t.available?`<a class="btnlike pri" href="#${t.assigned?"edit":"reading-edit"}/${esc(t.id)}">Edit test</a>`:""}
+        <button class="ghost delete-test" type="button" data-delete-test="${esc(t.id)}">Delete test</button>`
         : t.available ? `<a class="btnlike pri" href="#${t.assigned?"assigned":"reading"}/${esc(t.id)}">${state==="checked"?"View result":state==="in-progress"?"Continue":"Open test"}</a>`
         : `<a class="btnlike ghost" href="${esc(t.source)}">Open on Engnovate</a>`;
       return `<article class="library-card"><p class="note">${esc(t.format)} · ${esc(stats)}</p><h2>${esc(t.title)}</h2>
@@ -1370,6 +1386,15 @@ async function readingLibrary(manage = false){
     Object.assign(view,{query:search.value,format:format.value,category:category.value,key:key.value,page:0});
     draw();
   }
+  if (manage) list.addEventListener("click",e=>{
+    const button=e.target.closest("[data-delete-test]");
+    const test=button && entries.find(t=>t.id===button.dataset.deleteTest);
+    if (!test) return;
+    confirmDeleteTest(test,()=>{
+      entries=entries.filter(t=>t.id!==test.id);
+      draw(); search.focus();
+    });
+  });
   search.addEventListener("input",filter);
   [format,category,key].forEach(el=>el.addEventListener("change",filter));
   $("#prevpage").addEventListener("click",()=>{ view.page--; draw(); list.scrollIntoView(); });
@@ -1401,14 +1426,17 @@ async function readingPractice(id, retake = false){
   try { entry = (await catalogEntries()).find(t=>t.id===id); }
   catch { if (location.hash===hash) readingError(()=>readingPractice(id,retake)); return; }
   if (location.hash!==hash) return;
-  const active = !retake && Practice.active();
-  if (!entry?.available || (entry.status==="draft" && retake)) {
-    return readingError(()=>readingPractice(id,retake),false,"This test is no longer open.");
+  const active = !retake && Practice.active(), legacy=!retake && Practice.legacy(id);
+  const previouslyStarted=()=>!retake && (legacy || Store.list().some(r=>r.practice && r.testId===id));
+  if (!entry?.available || (entry.status==="draft" && retake) || (entry.deleted && !previouslyStarted())) {
+    return readingError(()=>readingPractice(id,retake),false,entry?.deleted?"This test was deleted.":"This test is no longer open.");
   }
   async function take(first,last,rec,fromLegacy = false){
     try {
       const test = await loadReading(entry,rec ? rec.revision ?? null : entry.revision);
+      const latest=rec ? null : await ReadingEdits.read("entries",id).catch(()=>null);
       if (location.hash!==hash) return;
+      if (latest?.deleted) return readingError(()=>readingPractice(id,retake),false,"This test was deleted.");
       if (!rec) rec=newReadingAttempt(test,first,last);
       if (rec.testTitle) test.title=rec.testTitle;
       showReadingAttempt(test,rec);
@@ -1418,12 +1446,11 @@ async function readingPractice(id, retake = false){
     }
   }
   if (active?.testId===id && active.status==="in-progress") return take(active.first,active.last,active);
-  const legacy = !retake && Practice.legacy(id);
   app.innerHTML = `<main class="reading-library">${libraryHeader()}<div class="test-setup">
     <a href="#reading">‹ All tests</a><h1>${esc(entry.title)}</h1>
     <p class="note">${esc(entry.format)} Reading · ${entry.questions} questions · ${entry.minutes} minutes</p>
     <p class="note">${entry.marked===entry.questions?"Full answer key":entry.marked?`Partial answer key · ${entry.marked} of ${entry.questions} questions can be scored`:"Answer key unavailable"}</p>
-    <p>${legacy?"Enter your name to keep your earlier attempt.":"Enter your name to start, resume or see your last result."}</p>
+    <p>${entry.deleted?"This test was deleted. Enter your name to continue or view an existing attempt.":legacy?"Enter your name to keep your earlier attempt.":"Enter your name to start, resume or see your last result."}</p>
     <form id="reading-name">${nameFields()}<p class="err" id="err" role="status"></p>
       <button class="pri" id="start-reading">Start Reading</button></form>
     <p class="note">The timer starts when you begin. Answers and results are saved in this browser.</p></div></main>`;
@@ -1432,7 +1459,7 @@ async function readingPractice(id, retake = false){
   const find=(first,last)=>!retake && first && last && Store.findByName(first,last).find(r=>r.practice && r.testId===id);
   function updateButton(){
     const r=find(...current()) || legacy;
-    $("#start-reading").textContent=r?.status==="checked"?"View result":r?.status==="in-progress"?"Continue attempt":"Start Reading";
+    $("#start-reading").textContent=r?.status==="checked"?"View result":r?.status==="in-progress"?"Continue attempt":entry.deleted?"Find saved attempt":"Start Reading";
   }
   form.addEventListener("input",updateButton);
   updateButton();
@@ -1443,7 +1470,10 @@ async function readingPractice(id, retake = false){
     rememberName(first,last);
     let rec=find(first,last);
     if (rec?.status==="checked") { location.hash="reading-result/"+rec.id; return; }
-    if (!rec && entry.status==="draft" && !legacy) { $("#err").textContent="This test is closed to new attempts."; return; }
+    if (!rec && !legacy && (entry.deleted || entry.status==="draft")) {
+      $("#err").textContent=entry.deleted?"No saved attempt was found for that name.":"This test is closed to new attempts.";
+      return;
+    }
     const fromLegacy=!rec && !!legacy;
     if (fromLegacy) rec={...legacy,id:newId("s"),testId:id,testTitle:entry.title,first,last,startedAt:legacy.started?.reading || now(),revision:null};
     $("#start-reading").disabled=true;
@@ -1475,7 +1505,7 @@ function readingResults(rec, manage = false, timeUp = false){
   const g=rec.readingGrade;
   const actions=rec.preview ? `<a class="btnlike pri" id="back-reading-editor" href="#reading-edit/${esc(rec.testId)}">Back to editor</a>`
     : manage ? '<a class="btnlike pri" href="#teacher/results">All student results</a>'
-    : `<a class="btnlike pri" href="#reading">All tests</a><a class="btnlike ghost" href="#reading/${esc(rec.testId)}/new">Retake test</a><a href="#result">My results</a>`;
+    : `<a class="btnlike pri" href="#reading">All tests</a><a class="btnlike ghost" id="reading-retake" href="#reading/${esc(rec.testId)}/new">Retake test</a><a href="#result">My results</a>`;
   app.innerHTML=`<main class="reading-library">${libraryHeader(manage)}
     <section class="library-intro"><div><h1>${rec.preview?"Reading preview result":"Reading result"}</h1>
       <p>${esc(rec.testTitle)}${rec.first?` · ${esc(rec.first)} ${esc(rec.last)}`:""}</p><p>${readingSummary(g)}
@@ -1501,6 +1531,8 @@ function readingResults(rec, manage = false, timeUp = false){
     const visible=rows.filter(row=>!row.hidden).length;
     $("#review-count").textContent=`${visible} ${visible===1?"question":"questions"} shown`;
   });
+  const retake=$("#reading-retake");
+  if (retake) ReadingEdits.read("entries",rec.testId).then(entry=>{ if (entry?.deleted) retake.remove(); }).catch(()=>{});
   $("#back-reading-editor")?.addEventListener("click",e=>{ e.preventDefault(); returnReadingEditor(rec.testId); });
 }
 function returnReadingEditor(id){
@@ -1895,7 +1927,7 @@ const Tests = {
   list(){ return Object.values(this._all()).filter(t => t.id !== "demo-1").sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
   get(id){ return this._all()[id]; },
   put(t){ const v = this._all(); t.updatedAt = now(); delete t.forStudent; v[t.id] = t; const ok = this._save(v); if (CLOUD_URL) Cloud.pushTest(t.id); return ok; },
-  del(id){ const v = this._all(); delete v[id]; this._save(v); if (CLOUD_URL) Cloud.deleteTest(id); }
+  del(id){ const v = this._all(); delete v[id]; const ok=this._save(v); if (CLOUD_URL) Cloud.deleteTest(id); return ok; }
 };
 const TESTS_KEY = CLOUD_URL ? "emf_tests_c" : "emf_tests";
 // what a student's browser keeps of the tests it opened: without the answer keys
@@ -2149,7 +2181,32 @@ async function teacherGate(next){
 }
 const tHead = () => libraryHeader(true);
 
-/* ---------- tests page ---------- */
+/* ---------- test management ---------- */
+function confirmDeleteTest(test, onDeleted){
+  const hash=location.hash;
+  const hasAttempts=test.assigned && Store.list().some(r=>r.testId===test.id && !r.preview);
+  const consequence=test.assigned
+    ? `This test will be removed from the catalog${CLOUD_URL?"": " in this browser"}.${hasAttempts?" Detailed review for its existing attempts will be unavailable.":""}`
+    : "This test will be removed from the catalog in this browser. Saved results and attempts will still be available.";
+  modal(`<h2>Delete “${esc(test.title)}”?</h2><p>${consequence}</p><p id="delete-test-error" role="alert" class="hidden err"></p>
+    <div class="row"><button id="mNo">Cancel</button><button class="danger" id="mYes">Delete test</button></div>`);
+  const confirm=$("#mYes"), cancel=$("#mNo"), error=$("#delete-test-error");
+  cancel.addEventListener("click",closeModal);
+  confirm.addEventListener("click",async()=>{
+    confirm.disabled=cancel.disabled=true;
+    try {
+      if (test.assigned) {
+        if (E?.id===test.id) clearTimeout(edTimer);
+        if (!Tests.del(test.id)) throw new Error("Browser storage is unavailable.");
+      } else await ReadingEdits.remove(test);
+      if (location.hash===hash && $("#mYes")===confirm) { closeModal(); onDeleted(); }
+    } catch {
+      error.textContent="Could not delete the test. Please try again.";
+      error.classList.remove("hidden");
+      confirm.disabled=cancel.disabled=false;
+    }
+  });
+}
 function testsPage(){
   const list = Tests.list(), recs = Store.list().filter(r => !r.preview);
   app.innerHTML = `<div class="tpage">${tHead()}<h1>Full IELTS test files</h1>
@@ -2170,10 +2227,9 @@ function testsPage(){
     const t = structuredClone(Tests.get(b.dataset.dup)); t.id = newId("t"); t.title = "Copy of " + t.title; t.status = "draft"; delete t.demo; Tests.put(t); testsPage(); }));
   app.querySelectorAll("[data-exp]").forEach(b => b.addEventListener("click", () => exportTest(b.dataset.exp)));
   app.querySelectorAll("[data-del]").forEach(b => b.addEventListener("click", () => {
-    const t = Tests.get(b.dataset.del), n = recs.filter(r => r.testId===t.id).length;
-    modal(`<h2>Delete “${esc(t.title)}”?</h2><p>The test will be removed from this site.${n?` ${n} student result${n>1?"s":""} for this test will no longer show their scores.`:""}</p>
-      <div class="row"><button class="danger" id="mYes">Delete</button><button id="mNo">Cancel</button></div>`);
-    $("#mYes").addEventListener("click", () => { Tests.del(t.id); closeModal(); testsPage(); }); $("#mNo").addEventListener("click", closeModal); }));
+    const test=Tests.get(b.dataset.del);
+    if (test) confirmDeleteTest({...test,assigned:true},testsPage);
+  }));
   $("#imp").addEventListener("change", e => { const f = e.target.files[0]; if (f) importTest(f); });
 }
 // tests and answers saved in this browser before the shared storage was switched on
@@ -2252,6 +2308,7 @@ async function readingEditor(id){
     loading("Loading test editor…");
     try {
       const entry=(await catalogEntries()).find(t=>t.id===id);
+      if (entry?.deleted) return readingError(()=>readingLibrary(true),true,"This test was deleted.");
       if (!entry?.available) throw new Error("Test unavailable");
       const test=await loadReading(entry);
       if (location.hash!==hash) return;
@@ -2361,7 +2418,7 @@ async function storeReadingDraft(status){
     if (location.hash==="#reading-edit/new") history.replaceState(null,"","#reading-edit/"+E.id);
     renderEditor();
   } catch {
-    if (E===test && $("#reading-save-error")===err) err.textContent="Could not save this test in this browser.";
+    if (E===test && $("#reading-save-error")===err) err.textContent="Could not save this test. It may have been deleted or browser storage may be unavailable.";
   } finally { buttons.forEach(b=>b.disabled=false); }
 }
 function renderReadingEditor(){
@@ -2375,11 +2432,13 @@ function renderReadingEditor(){
       <span class="note" id="saved" aria-live="polite">${E.unsaved?"Unsaved changes":E.entry.revision?"Saved":""}</span>
       <button class="ghost" id="try">Preview</button><button class="ghost" id="save-reading">${open?"Save changes":"Save draft"}</button>
       <button class="${open?"ghost":"pri"}" id="openbtn">${open?"Hide from students":"Show to students"}</button>
+      ${E.entry.revision || E.entry.source?`<button class="ghost delete-test" id="delete-test">Delete test</button>`:""}
     </div>
     <p class="err" id="reading-save-error" role="alert" tabindex="-1"></p><div id="probs"></div><div id="edbody">${edSection()}</div></div>`;
   bindEditor(); showProbs();
   $("#save-reading").addEventListener("click",()=>storeReadingDraft(E.status));
   $("#openbtn").addEventListener("click",()=>storeReadingDraft(open?"draft":"open"));
+  $("#delete-test")?.addEventListener("click",()=>confirmDeleteTest(E.entry,()=>{ location.hash="teacher"; }));
   $("#try").addEventListener("click",async()=>{
     const test=compile(E), error=problems(test)[0];
     if (error) { $("#reading-save-error").textContent=error; return; }
@@ -2443,12 +2502,14 @@ function renderEditor(){
       <input type="text" data-path="code" value="${esc(E.code || "")}" placeholder="Access code (optional)" aria-label="Access code for students, optional" style="max-width:15em">
       <span class="note" id="saved">Saved</span>
       <button class="ghost mini" id="try">Try it</button>
-      <button class="${open?"ghost":"pri"} mini" id="openbtn">${open?"Close for students":"Open for students"}</button></div>
+      <button class="${open?"ghost":"pri"} mini" id="openbtn">${open?"Close for students":"Open for students"}</button>
+      <button class="ghost mini delete-test" id="delete-test">Delete test</button></div>
     <p class="note">${open?`<span class="pill ok">Open for students</span>`:`<span class="pill">Draft: students cannot see it</span>`} · Changes are saved automatically. Questions are numbered automatically.</p>
     <div id="probs"></div>
     <div class="secnav">${ORDER.map(s => `<button class="mini ${s===edSec?"on":""}" data-sec="${s}">${INFO[s][0]}</button>`).join("")}</div>
     <div id="edbody">${edSection()}</div></div>`;
   bindEditor(); showProbs();
+  $("#delete-test").addEventListener("click",()=>confirmDeleteTest({...E,assigned:true},()=>{ location.hash="teacher"; }));
 }
 function rerenderBody(){ const b = $("#edbody"); if (!b) return; const y = scrollY; b.innerHTML = edSection(); bindEditor(b); scrollTo(0, y); showProbs(); }
 function showProbs(){

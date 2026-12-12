@@ -2,7 +2,7 @@
 
 English MF brings IELTS Reading practice and full IELTS mock tests into one catalog. Students open a test, enter their first and last names, and start when ready. **My results** shows saved and finished attempts under that name. Reading results can be filtered by correct, incorrect or unscored questions.
 
-Open **Teacher workspace** to edit a Reading test from the catalog, create a new Reading or full IELTS test, import a PDF, or review **Student results**. Reading tests can be previewed, saved as drafts, shown to students, and hidden again. A Reading attempt retains the version it started with if the teacher edits the test.
+Open **Teacher workspace** to edit a Reading test from the catalog, create a new Reading or full IELTS test, import a PDF, or review **Student results**. Reading tests can be previewed, saved as drafts, shown to students, and hidden again. Use **Delete test** in **Manage tests** or in an editor to remove a Reading or full IELTS test from the catalog. Reading deletions apply to the current browser and preserve its saved attempts and results. A Reading attempt retains the version it started with if the teacher edits the test.
 
 The static GitHub Pages version stores Reading edits, attempts, and results in the browser where they were made. An existing anonymous Reading attempt can be linked to a name when reopened. Full IELTS tests continue to support the optional shared storage below.
 
