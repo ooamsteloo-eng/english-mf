@@ -1256,7 +1256,7 @@ async function readingPractice(id){
     return;
   }
   if (location.hash !== hash) return;
-  T = {title:entry.title, source:entry.source, answersSource:entry.answersSource, bands:{reading:reading.bands}, listening:{}, reading};
+  T = {title:entry.title, source:entry.source, answersSource:entry.answersSource, additionalAnswerSources:entry.additionalAnswerSources || [], bands:{reading:reading.bands}, listening:{}, reading};
   IDX = {reading:indexSection(reading)};
   curQ = null;
   showPane = "p";
@@ -1274,6 +1274,11 @@ function readingResults(timeUp){
       : "<p>The answer key is unavailable. You can review your responses below.</p>"}
     <div class="row"><a class="btnlike pri" href="#reading">All Reading tests</a><button id="retake" class="ghost">Retake test</button>
       <a href="${esc(T.answersSource || T.source)}">View on Engnovate</a></div>
+    ${T.additionalAnswerSources.length ? `<details><summary>Additional answer-key sources</summary><ul>${T.additionalAnswerSources.map(source => {
+      const url = new URL(source);
+      const passage = url.pathname.split("/").filter(Boolean).at(-1).replace(/-ielts-reading-answers?$|-reading-answers?$/, "").replaceAll("-", " ");
+      return `<li><a href="${esc(source)}">${esc(passage)} · ${esc(url.hostname)}</a></li>`;
+    }).join("")}</ul></details>` : ""}
     <div class="scroll"><table><thead><tr><th>Question</th><th>Your answer</th><th>Answer key</th><th>Result</th></tr></thead>
     <tbody>${Object.entries(res).map(([n,r]) => `<tr><td>${n}</td><td>${esc(r.given || "—")}</td><td>${esc(r.key || "—")}</td><td>${r.hasKey ? r.ok ? "Correct" : "Incorrect" : "Unscored"}</td></tr>`).join("")}</tbody></table></div></main>`;
   $("#retake").addEventListener("click", () => {

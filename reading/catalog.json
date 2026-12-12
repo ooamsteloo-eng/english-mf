@@ -1920,7 +1920,7 @@
     "available": true,
     "questions": 4,
     "minutes": 20,
-    "marked": 0
+    "marked": 4
   },
   {
     "title": "Basic IELTS Reading 002: The Peace Corps",
@@ -2472,7 +2472,7 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 35
+    "marked": 40
   },
   {
     "title": "Forecast IELTS Academic Reading Test 6 - Q3 2026 (September–December)",
@@ -2484,7 +2484,7 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 36
+    "marked": 40
   },
   {
     "title": "Forecast IELTS Academic Reading Test 7 - Q3 2026 (September–December)",
@@ -2532,7 +2532,7 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 32
+    "marked": 40
   },
   {
     "title": "Forecast IELTS Academic Reading Test 3 - Q2 2026 (May–August)",
@@ -2556,7 +2556,7 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 37
+    "marked": 40
   },
   {
     "title": "Forecast IELTS Academic Reading Test 5 - Q2 2026 (May–August)",
@@ -2580,7 +2580,7 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 36
+    "marked": 40
   },
   {
     "title": "Forecast IELTS Academic Reading Test 7 - Q2 2026 (May–August)",
@@ -2592,7 +2592,7 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 36
+    "marked": 40
   },
   {
     "title": "Forecast IELTS Academic Reading Test 8 - Q2 2026 (May–August)",
@@ -2700,7 +2700,7 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 36
+    "marked": 40
   },
   {
     "title": "Forecast IELTS General Training Reading Test 1 - Q2 2026 (May–August)",
@@ -4589,7 +4589,7 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 0
+    "marked": 40
   },
   {
     "title": "IELTS Mock Tests Academic Reading Test 08",
@@ -4602,7 +4602,11 @@
     "questions": 40,
     "minutes": 60,
     "answersSource": "https://engnovate.com/ielts-reading-answers/ielts-mock-tests-academic-reading-test-8/",
-    "marked": 10
+    "marked": 22,
+    "additionalAnswerSources": [
+      "https://mini-ielts.com/1202/view-solution/reading/ancient-chinese-chariots",
+      "https://mini-ielts.com/1395/view-solution/reading/the-adolescents"
+    ]
   },
   {
     "title": "IELTS Mock Tests Academic Reading Test 07",
@@ -4615,7 +4619,11 @@
     "questions": 40,
     "minutes": 60,
     "answersSource": "https://engnovate.com/ielts-reading-answers/ielts-mock-tests-academic-reading-test-7/",
-    "marked": 19
+    "marked": 27,
+    "additionalAnswerSources": [
+      "https://mini-ielts.com/1186/view-solution/reading/roller-coaster",
+      "https://mini-ielts.com/1298/view-solution/reading/water-filter"
+    ]
   },
   {
     "title": "IELTS Mock Tests Academic Reading Test 06",
@@ -4693,7 +4701,10 @@
     "questions": 40,
     "minutes": 60,
     "answersSource": "https://engnovate.com/ielts-reading-answers/ielts-mock-tests-academic-reading-test-1/",
-    "marked": 24
+    "marked": 25,
+    "additionalAnswerSources": [
+      "https://mini-ielts.com/1095/view-solution/reading/mrs-carlill-and-the-carbolic-smoke-ball"
+    ]
   },
   {
     "title": "IELTS Past Papers Academic Reading Test 34",
@@ -5030,7 +5041,12 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 0
+    "marked": 28,
+    "additionalAnswerSources": [
+      "https://ieltsmaterial.com/asian-space-2-satellite-technology-reading-answers/",
+      "https://mini-ielts.com/1265/view-solution/reading/cosmetics-in-ancient-past",
+      "https://mini-ielts.com/1270/view-solution/reading/agriculture-and-tourism"
+    ]
   },
   {
     "title": "IELTS Past Papers Academic Reading Test 08",
@@ -5042,7 +5058,11 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 0
+    "marked": 24,
+    "additionalAnswerSources": [
+      "https://ieltsmaterial.com/flight-from-reality-ielts-reading-answers/",
+      "https://mini-ielts.com/1266/view-solution/reading/finches-on-islands"
+    ]
   },
   {
     "title": "IELTS Past Papers Academic Reading Test 07",
@@ -5054,7 +5074,11 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 0
+    "marked": 19,
+    "additionalAnswerSources": [
+      "https://mini-ielts.com/1280/view-solution/reading/the-dinosaurs-footprints-and-extinction",
+      "https://mini-ielts.com/710/view-solution/reading/learning-lessons-from-the-past"
+    ]
   },
   {
     "title": "IELTS Past Papers Academic Reading Test 06",
@@ -5066,7 +5090,10 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 0
+    "marked": 1,
+    "additionalAnswerSources": [
+      "https://mini-ielts.com/1064/view-solution/reading/talc-powder"
+    ]
   },
   {
     "title": "IELTS Past Papers Academic Reading Test 05",
@@ -5078,7 +5105,11 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 0
+    "marked": 15,
+    "additionalAnswerSources": [
+      "https://mini-ielts.com/1269/view-solution/reading/detection-of-a-meteorite-lake",
+      "https://mini-ielts.com/1282/view-solution/reading/internal-and-external-marketing"
+    ]
   },
   {
     "title": "IELTS Past Papers Academic Reading Test 04",
@@ -5090,7 +5121,11 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 0
+    "marked": 18,
+    "additionalAnswerSources": [
+      "https://mini-ielts.com/1276/view-solution/reading/new-agriculture-in-oregon-us",
+      "https://mini-ielts.com/1286/view-solution/reading/paper-or-computer"
+    ]
   },
   {
     "title": "IELTS Past Papers Academic Reading Test 03",
@@ -5116,7 +5151,10 @@
     "questions": 40,
     "minutes": 60,
     "answersSource": "https://engnovate.com/ielts-reading-answers/ielts-past-papers-academic-reading-test-2/",
-    "marked": 17
+    "marked": 18,
+    "additionalAnswerSources": [
+      "https://mini-ielts.com/1440/view-solution/reading/save-the-turtles-leatherback-turtles"
+    ]
   },
   {
     "title": "IELTS Past Papers Academic Reading Test 01",
@@ -5129,7 +5167,12 @@
     "questions": 40,
     "minutes": 60,
     "answersSource": "https://engnovate.com/ielts-reading-answers/ielts-past-papers-academic-reading-test-1/",
-    "marked": 18
+    "marked": 37,
+    "additionalAnswerSources": [
+      "https://ieltsmaterial.com/andrea-palladio-italian-architect-ielts-reading-answers/",
+      "https://mini-ielts.com/1264/view-solution/reading/the-future-never-dies",
+      "https://mini-ielts.com/722/view-solution/reading/pottery-production-in-ancient-akrotiri"
+    ]
   },
   {
     "title": "IELTS Simulation Tests Academic Reading Test 10",
@@ -5238,7 +5281,10 @@
     "available": true,
     "questions": 40,
     "minutes": 60,
-    "marked": 0
+    "marked": 4,
+    "additionalAnswerSources": [
+      "https://mini-ielts.com/1420/view-solution/reading/the-flavour-industry"
+    ]
   },
   {
     "title": "IELTS Simulation Tests Academic Reading Test 01",
