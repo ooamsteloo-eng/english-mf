@@ -421,7 +421,7 @@ async function route(){
   S = null;
   if (h === "teacher/lock") {
     lockTeacher();
-    location.replace("#reading");
+    location.replace("#");
     return;
   }
   if (h === "teacher") return teacherGate(()=>readingLibrary(true));
@@ -431,17 +431,11 @@ async function route(){
   if (h.startsWith("reading-edit/")) return teacherGate(()=>readingEditor(h.slice(13)));
   if (h === "tests") return teacherGate(testsPage);
   if (h.startsWith("edit/")) return teacherGate(() => editor(decodeURIComponent(h.slice(5))));
-  if (h === "result") return resultLookup();
-  if (h === "reading") return readingLibrary();
-  if (h.startsWith("reading-result/")) return readingResults(Store.get(h.slice(15)));
-  if (h.startsWith("reading/")) {
-    const [,id,mode] = h.split("/");
-    return readingPractice(id,mode==="new");
-  }
-  if (h === "assigned" || h.startsWith("assigned/")) return home(h.slice(9));
   const id = Cur.get(), rec = id && Store.get(id), t = rec && (rec.preview || !CLOUD_URL ? Tests.get(rec.testId) : Open.get(rec.testId));
   if (rec && rec.status === "in-progress" && t) { if (CLOUD_URL) loading("Loading the test…"); await useTest(t); S = rec; return resume(); }
-  return readingLibrary();
+  // students have one page: the start of the test. Old links (library, practice, results) lead there too.
+  if (h) history.replaceState(null, "", location.pathname + location.search);
+  return home();
 }
 addEventListener("hashchange", route);
 
@@ -549,18 +543,17 @@ async function loadReading(entry, revision = entry.revision){
 }
 function libraryHeader(manage = false){
   const hash=location.hash;
-  const links=manage
-    ? [["teacher","Manage tests"],["teacher/results","Student results"],["teacher/password","Change password"],["reading","Student view"],["teacher/lock","Lock workspace"]]
-    : [["reading","Tests"],["result","My results"],["teacher","Teacher workspace"]];
-  return `<header class="library-header"><a class="logo" href="#reading">English <i>MF</i></a>
-    <nav aria-label="${manage?"Teacher workspace":"Main navigation"}">
-      ${links.map(([route,label])=>`<a href="#${route}"${hash==="#"+route || !hash && !manage && route==="reading"?' aria-current="page"':""}>${label}</a>`).join("")}
+  if (!manage) return `<header class="library-header"><a class="logo" href="#">English <i>MF</i></a></header>`;
+  const links=[["teacher","Manage tests"],["teacher/results","Student results"],["teacher/password","Change password"],["","Student page"],["teacher/lock","Lock workspace"]];
+  return `<header class="library-header"><a class="logo" href="#teacher">English <i>MF</i></a>
+    <nav aria-label="Teacher workspace">
+      ${links.map(([route,label])=>`<a href="#${route}"${hash==="#"+route?' aria-current="page"':""}>${label}</a>`).join("")}
     </nav></header>`;
 }
 function readingError(retry, manage = false, message = "Unable to load this page. Please try again."){
   app.innerHTML = `<main class="reading-library">${libraryHeader(manage)}<h1>${manage?"Teacher workspace":"IELTS tests"}</h1>
     <p role="alert">${esc(message)}</p><div class="row"><button class="pri" id="retry">Try again</button>
-    <a href="#${manage?"teacher":"reading"}">All tests</a></div></main>`;
+    <a href="#${manage?"teacher":""}">${manage?"All tests":"Start page"}</a></div></main>`;
   $("#retry").addEventListener("click", retry);
 }
 async function readingLibrary(manage = false){
@@ -573,8 +566,12 @@ async function readingLibrary(manage = false){
   })]); }
   catch { if (location.hash === hash) readingError(() => readingLibrary(manage),manage); return; }
   if (location.hash !== hash) return;
-  entries = [...assigned.map(t=>({...t, format:"Full IELTS", category:"full-ielts", categoryLabel:"Full IELTS mock tests", available:true, assigned:true})),
-    ...entries.filter(t=>!t.deleted && (manage || t.status!=="draft"))];
+  const pubs=new Map(Tests.list().filter(t=>t.readingOnly).map(t=>[t.id,t]));
+  entries = entries.filter(t=>!t.deleted && !pubs.get(t.id)?.deleted).map(t=>pubs.has(t.id)?{...t,title:pubs.get(t.id).title,...publishedEntry(pubs.get(t.id)),category:t.category,categoryLabel:t.categoryLabel,status:pubs.get(t.id).status}:{...t,status:"draft"});
+  const known=new Set(entries.map(t=>t.id));
+  pubs.forEach(t=>{ if (!t.deleted && !known.has(t.id)) entries.unshift({...publishedEntry(t),status:t.status}); });
+  entries = [...assigned.filter(t=>!t.readingOnly).map(t=>({...t, format:"Full IELTS", category:"full-ielts", categoryLabel:"Full IELTS mock tests", available:true, assigned:true})),
+    ...entries];
   const categories = [...new Map(entries.map(t=>[t.category,t.categoryLabel]))];
   const latest = new Map();
   if (!manage && studentName.first && studentName.last) {
@@ -582,7 +579,7 @@ async function readingLibrary(manage = false){
   }
   app.innerHTML = `<main class="reading-library">${libraryHeader(manage)}
     <section class="library-intro"><div><h1>${manage?"Manage tests":"IELTS test library"}</h1>
-    <p>${manage?"Edit a test from the library, or create your own Reading test or full IELTS mock.":"Choose a test, enter your name and start when you’re ready. You can continue a saved attempt from this browser."}</p></div>
+    <p>${manage?"Students see only the tests you open. To open a library test, choose Edit test, check the answer key and choose Show to students.":""}</p></div>
     ${manage ? `<div class="row"><a class="btnlike pri" href="#reading-edit/new">New Reading test</a>
       <a class="btnlike ghost" href="#edit/new">New full IELTS test</a><a href="#tests">Manage full test files</a></div>` : ""}</section>
     <div class="library-filters">
@@ -607,7 +604,7 @@ async function readingLibrary(manage = false){
     list.innerHTML = rows.slice(view.page*pageSize,(view.page+1)*pageSize).map(t => {
       const state = latest.get(t.id)?.status;
       const stats = t.assigned ? "Listening · Reading · Writing" : t.available ? `${t.questions} questions · ${t.minutes} min` : "Unavailable";
-      const status = t.status==="draft" ? "Hidden from students" : t.available ? "Open to students" : "";
+      const status = t.status==="open" ? "Open to students" : "Not open to students";
       const keys = {none:"Answer key unavailable",partial:`Partial answer key · ${t.marked}/${t.questions}`,full:"Full answer key"}[keyStatus(t)];
       const action = manage ? `${t.available?`<a class="btnlike pri" href="#${t.assigned?"edit":"reading-edit"}/${esc(t.id)}">Edit test</a>`:""}
         <button class="ghost delete-test" type="button" data-delete-test="${esc(t.id)}">Delete test</button>`
@@ -659,67 +656,6 @@ function showReadingAttempt(test, rec, start = false){
   }
   resume();
 }
-async function readingPractice(id, retake = false){
-  const hash = location.hash;
-  loading("Loading Reading test…");
-  let entry;
-  try { entry = (await catalogEntries()).find(t=>t.id===id); }
-  catch { if (location.hash===hash) readingError(()=>readingPractice(id,retake)); return; }
-  if (location.hash!==hash) return;
-  const active = !retake && Practice.active(), legacy=!retake && Practice.legacy(id);
-  const previouslyStarted=()=>!retake && (legacy || Store.list().some(r=>r.practice && r.testId===id));
-  if (!entry?.available || (entry.status==="draft" && retake) || (entry.deleted && !previouslyStarted())) {
-    return readingError(()=>readingPractice(id,retake),false,entry?.deleted?"This test was deleted.":"This test is no longer open.");
-  }
-  async function take(first,last,rec,fromLegacy = false){
-    try {
-      const test = await loadReading(entry,rec ? rec.revision ?? null : entry.revision);
-      const latest=rec ? null : await ReadingEdits.read("entries",id).catch(()=>null);
-      if (location.hash!==hash) return;
-      if (latest?.deleted) return readingError(()=>readingPractice(id,retake),false,"This test was deleted.");
-      if (!rec) rec=newReadingAttempt(test,first,last);
-      if (rec.testTitle) test.title=rec.testTitle;
-      showReadingAttempt(test,rec);
-      if (fromLegacy) Practice.removeLegacy(id);
-    } catch {
-      if (location.hash===hash) readingError(()=>readingPractice(id,retake));
-    }
-  }
-  if (active?.testId===id && active.status==="in-progress") return take(active.first,active.last,active);
-  app.innerHTML = `<main class="reading-library">${libraryHeader()}<div class="test-setup">
-    <a href="#reading">‹ All tests</a><h1>${esc(entry.title)}</h1>
-    <p class="note">${esc(entry.format)} Reading · ${entry.questions} questions · ${entry.minutes} minutes</p>
-    <p class="note">${entry.marked===entry.questions?"Full answer key":entry.marked?`Partial answer key · ${entry.marked} of ${entry.questions} questions can be scored`:"Answer key unavailable"}</p>
-    <p>${entry.deleted?"This test was deleted. Enter your name to continue or view an existing attempt.":legacy?"Enter your name to keep your earlier attempt.":"Enter your name to start, resume or see your last result."}</p>
-    <form id="reading-name">${nameFields()}<p class="err" id="err" role="status"></p>
-      <button class="pri" id="start-reading">Start Reading</button></form>
-    <p class="note">The timer starts when you begin. Answers and results are saved in this browser.</p></div></main>`;
-  const form=$("#reading-name");
-  const current=()=>[$("#fn").value.trim(),$("#ln").value.trim()];
-  const find=(first,last)=>!retake && first && last && Store.findByName(first,last).find(r=>r.practice && r.testId===id);
-  function updateButton(){
-    const r=find(...current()) || legacy;
-    $("#start-reading").textContent=r?.status==="checked"?"View result":r?.status==="in-progress"?"Continue attempt":entry.deleted?"Find saved attempt":"Start Reading";
-  }
-  form.addEventListener("input",updateButton);
-  updateButton();
-  form.addEventListener("submit",async event=>{
-    event.preventDefault();
-    const [first,last]=current();
-    if (!first || !last) { $("#err").textContent="Enter your first and last name."; return; }
-    rememberName(first,last);
-    let rec=find(first,last);
-    if (rec?.status==="checked") { location.hash="reading-result/"+rec.id; return; }
-    if (!rec && !legacy && (entry.deleted || entry.status==="draft")) {
-      $("#err").textContent=entry.deleted?"No saved attempt was found for that name.":"This test is closed to new attempts.";
-      return;
-    }
-    const fromLegacy=!rec && !!legacy;
-    if (fromLegacy) rec={...legacy,id:newId("s"),testId:id,testTitle:entry.title,first,last,startedAt:legacy.started?.reading || now(),revision:null};
-    $("#start-reading").disabled=true;
-    await take(first,last,rec,fromLegacy);
-  });
-}
 function readingSummary(grade){
   const {marked,total,raw,band,hasBand}=grade;
   if (marked===total) return `<strong>${raw} / ${total}</strong> correct${hasBand?` · Estimated band <strong>${band.toFixed(1)}</strong>`:""}`;
@@ -730,8 +666,7 @@ function finishReading(timeUp){
   const marked=Object.values(res).filter(r=>r.hasKey ?? !!r.key).length;
   const entry=T.entry;
   const attempted=IDX.reading.filter(q=>answered("reading",q.n)).length;
-  S.readingGrade={res,raw,total,band,marked,attempted,hasBand:!!T.reading.bands && total===40,
-    extraSources:entry.additionalAnswerSources || []};
+  S.readingGrade={res,raw,total,band,marked,attempted,hasBand:!!T.reading.bands && total===40};
   S.status="checked"; S.submittedAt=now();
   if (S.preview) return readingResults(S,false,timeUp);
   save(); Practice.activate(null);
@@ -740,12 +675,12 @@ function finishReading(timeUp){
 }
 function readingResults(rec, manage = false, timeUp = false){
   if (!rec?.practice || rec.status!=="checked" || !rec.readingGrade) {
-    return readingError(()=>manage?teacher():resultLookup(),manage,"This result is unavailable in this browser.");
+    return readingError(()=>manage?teacher():home(),manage,"This result is unavailable in this browser.");
   }
   const g=rec.readingGrade;
   const actions=rec.preview ? `<a class="btnlike pri" id="back-reading-editor" href="#reading-edit/${esc(rec.testId)}">Back to editor</a>`
     : manage ? '<a class="btnlike pri" href="#teacher/results">All student results</a>'
-    : `<a class="btnlike pri" href="#reading">All tests</a><a class="btnlike ghost" id="reading-retake" href="#reading/${esc(rec.testId)}/new">Retake test</a><a href="#result">My results</a>`;
+    : '<a class="btnlike pri" href="#">Start page</a>';
   app.innerHTML=`<main class="reading-library">${libraryHeader(manage)}
     <section class="library-intro"><div><h1>${rec.preview?"Reading preview result":"Reading result"}</h1>
       <p>${esc(rec.testTitle)}${rec.first?` · ${esc(rec.first)} ${esc(rec.last)}`:""}</p><p>${readingSummary(g)}
@@ -753,11 +688,6 @@ function readingResults(rec, manage = false, timeUp = false){
       ${timeUp?"<p>The time for Reading has ended.</p>":""}</div>
       <div class="row">${actions}</div></section>
 
-    ${g.extraSources.length?`<details><summary>Additional answer-key sources</summary><ul>${g.extraSources.map(source=>{
-      const url=new URL(source);
-      const passage=url.pathname.split("/").filter(Boolean).at(-1).replace(/-ielts-reading-answers?$|-reading-answers?$/,"").replaceAll("-"," ");
-      return `<li><a href="${esc(source)}">${esc(passage)} · ${esc(url.hostname)}</a></li>`;
-    }).join("")}</ul></details>`:""}
     <div class="field result-search result-filter"><label for="review-filter">Review answers</label><select id="review-filter">
       <option value="">All questions</option><option>Incorrect</option><option>Correct</option><option>Unscored</option></select></div>
     <div class="scroll"><table><thead><tr><th>Question</th><th>Answer given</th><th>Answer key</th><th>Result</th></tr></thead>
@@ -771,8 +701,6 @@ function readingResults(rec, manage = false, timeUp = false){
     const visible=rows.filter(row=>!row.hidden).length;
     $("#review-count").textContent=`${visible} ${visible===1?"question":"questions"} shown`;
   });
-  const retake=$("#reading-retake");
-  if (retake) ReadingEdits.read("entries",rec.testId).then(entry=>{ if (entry?.deleted) retake.remove(); }).catch(()=>{});
   $("#back-reading-editor")?.addEventListener("click",e=>{ e.preventDefault(); returnReadingEditor(rec.testId); });
 }
 function returnReadingEditor(id){
@@ -797,15 +725,16 @@ async function home(preselected = ""){
   } else open = Tests.list().filter(t => t.status === "open");
   if (location.hash!==hash) return;
   if (preselected) open=open.filter(t=>t.id===preselected);
-  app.innerHTML = `<main class="reading-library">${libraryHeader()}<div class="test-setup">
-    <a href="#reading">‹ All tests</a><h1>${esc(open.length===1?open[0].title:"Full IELTS mock tests")}</h1>
-    <p class="note">Listening · Reading · Writing</p>
+  app.innerHTML = `<div class="home"><div class="hero"><div class="box">
+    <div class="logo" id="logo">English <i>MF</i></div>
+    <p class="sub">IELTS mock test</p>
     ${open.length ? `<form id="f" novalidate>${nameFields()}
-      ${open.length > 1 ? `<div class="field"><label for="tt">Choose a test</label><select id="tt">${open.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")}</select></div>` : ""}
+      ${open.length > 1 ? `<div class="field"><label for="tt">Choose a test</label><select id="tt">${open.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")}</select></div>` : `<p class="note">Test: ${esc(open[0].title)}</p>`}
       <div class="field hidden" id="codef"><label for="code">Access code</label><input id="code" type="text" autocomplete="off" autocapitalize="off"></div>
       <p class="err" id="err"></p>
       <button class="pri" style="width:100%">Start the test</button>
-    </form>` : `<p>No full IELTS test is open right now.</p>`}<div id="out"></div></div></main>`;
+    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div></div></div></div>`;
+  teacherDoor();
   if (!open.length) return;
   const chosen = () => open.length > 1 ? open.find(x => x.id === $("#tt").value) : open[0];
   const showCode = () => $("#codef").classList.toggle("hidden", !String(chosen()?.code || "").trim());
@@ -834,7 +763,7 @@ function taken(first, mine){
   $("#f").classList.add("hidden");
   $("#out").innerHTML = `<p>${esc(first)}, you have already taken this test.</p>${mine.filter(r => r.status !== "in-progress").map(resultHtml).join("")}
     <div class="row"><button class="ghost" id="back">Back</button></div>`;
-  $("#back").addEventListener("click", () => home(location.hash.startsWith("#assigned/") ? location.hash.slice(10) : ""));
+  $("#back").addEventListener("click", () => home());
 }
 async function cloudStart(first, last, t){
   const btn = $("#f button.pri"), err = $("#err"), wait = m => { btn.disabled = true; btn.textContent = m; err.textContent = ""; };
@@ -858,6 +787,8 @@ function resultHtml(r){
   const tt = Tests.get(r.testId), head = `<h3 style="margin-top:18px">${esc(tt?.title || r.testTitle || "Test")}</h3>`;
   if (r.status !== "checked") return head + `<p><span class="pill wait">Not checked yet</span></p><p class="note">Your teacher has not checked this test yet. Please come back later.</p>`;
   const g = r.grade;
+  if (g.readingOnly) return head + `<div class="bands"><div><small>Reading</small><b>${g.R.toFixed(1)}</b></div></div>
+    <p class="note">Reading: ${g.Rraw} of ${g.Rtotal} correct.</p>`;
   return head + `<div class="bands">${[["Listening",g.L],["Reading",g.R],["Writing",g.W],["Overall",g.overall]].map(([k,v])=>`<div><small>${k}</small><b>${v.toFixed(1)}</b></div>`).join("")}</div>
     <p class="note">Listening: ${g.Lraw} of ${g.Ltotal} correct. Reading: ${g.Rraw} of ${g.Rtotal} correct.</p>`;
 }
@@ -871,7 +802,7 @@ const INFO = {
 function intro(){
   const name = S.section, [title, list, btn] = INFO[name];
   app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}
-    <div class="center"><div class="card">${S.practice ? `<p class="ptitle">${esc(T.title)}</p>` : `<p class="ptitle">Section ${ORDER.indexOf(name)+1} of 3</p>`}<h1>${title}</h1>
+    <div class="center"><div class="card">${S.practice ? `<p class="ptitle">${esc(T.title)}</p>` : `<p class="ptitle">${sectionsOf().length>1?`Section ${sectionsOf().indexOf(name)+1} of ${sectionsOf().length}`:esc(T.title||"")}</p>`}<h1>${title}</h1>
     <ul>${list.map(x=>`<li>${x.replace(/\b60 minutes/, `${Math.round(T[name].seconds/60)} minutes`).replace(/\b2 minutes/, `${Math.round(T.listening.reviewSeconds/60)} minutes`)}</li>`).join("")}${S.practice ? "<li>Your progress is saved in this browser.</li>" : "<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li>"}</ul>
     <div class="row"><button class="pri" id="go">${btn}</button></div></div></div></div>`;
   $("#go").addEventListener("click", () => {
@@ -890,6 +821,8 @@ function resume(){
 
 /* ---------- exam shell ---------- */
 const ORDER = ["listening","reading","writing"];
+const hasSection = name => name==="writing" ? !!T?.writing?.tasks?.length : !!IDX[name]?.length;
+const sectionsOf = () => ORDER.filter(hasSection);
 function topBar(withTimer=true){
   return `<div class="top"><span class="logo" title="Start page">English <i>MF</i></span><span class="who">${S.preview ? "Teacher preview" : esc(S.first)+" "+esc(S.last)}</span>${withTimer?`<span class="timer" id="timer">--:--</span>`:""}<button class="exitb" id="exitb" type="button">Exit</button></div>`;
 }
@@ -912,10 +845,10 @@ function exitExam(){
     $("#mNo").addEventListener("click", closeModal); return;
   }
   if (S.practice) {
-    if (S.status !== "in-progress" || !S.started.reading) { location.hash = "reading"; return; }
+    if (S.status !== "in-progress" || !S.started.reading) { location.hash = ""; return; }
     modal(`<h2>Leave the practice test?</h2><p>Your answers are saved in this browser. The timer keeps running.</p>
       <div class="row"><button class="pri" id="mYes">Back to Reading practice</button><button id="mNo">Stay</button></div>`);
-    $("#mYes").addEventListener("click", () => { Practice.activate(null); location.hash = "reading"; });
+    $("#mYes").addEventListener("click", () => { Practice.activate(null); location.hash = ""; });
     $("#mNo").addEventListener("click", closeModal);
     return;
   }
@@ -985,7 +918,7 @@ function renderPart(pi){
     scroll.className="scroll";
     table.before(scroll); scroll.append(table);
   });
-  if (S.practice) {
+  {
     $("#qpane").querySelectorAll(".practice-content input,.practice-content select").forEach(el => {
       if (el.type === "checkbox") el.checked = (A[el.dataset.multi.split(",")[0]] || "").includes(el.value);
       else if (el.type === "radio") el.checked = A[el.dataset.n] === el.value;
@@ -1114,7 +1047,7 @@ function endSection(timeUp){
   if (S.practice) return finishReading(timeUp);
   const name = S.section;
   if (name==="listening") { audio.pause(); trackI = tracks.length; }
-  const next = ORDER[ORDER.indexOf(name)+1];
+  const next = ORDER.slice(ORDER.indexOf(name)+1).find(hasSection);
   curQ = null; showPane = "p"; wTask = 0; S.leftNotice = false;
   if (next) {
     S.section = next; save(); stopProtect();
@@ -1125,7 +1058,7 @@ function endSection(timeUp){
       const l = scoreSection("listening", S.ans.listening), rd = scoreSection("reading", S.ans.reading), tid = S.testId;
       Store.del(S.id); Cur.set(null); stopProtect();
       app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
-        <h1>Preview finished</h1><p>Listening: ${l.raw} of ${l.total} correct (band ${l.band.toFixed(1)}). Reading: ${rd.raw} of ${rd.total} correct (band ${rd.band.toFixed(1)}).</p>
+        <h1>Preview finished</h1><p>${l.total?`Listening: ${l.raw} of ${l.total} correct (band ${l.band.toFixed(1)}). `:""}Reading: ${rd.raw} of ${rd.total} correct (band ${rd.band.toFixed(1)}).</p>
         <p class="note">This try is not saved and does not appear among the students.</p>
         <div class="row"><button class="pri" id="hm">Back to the editor</button></div></div></div></div>`;
       $("#hm").addEventListener("click", () => { location.hash = "edit/" + tid; });
@@ -1134,8 +1067,8 @@ function endSection(timeUp){
     S.section = "done"; S.status = "submitted"; S.submittedAt = now(); save(); Cur.set(null); stopProtect();
     app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
       <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}Your answers have been sent to your teacher.</p>
-      <p>Your result will appear in My results after your teacher has checked your Writing.</p>
-      <div class="row"><a class="btnlike pri" href="#result">My results</a><a class="btnlike ghost" href="#reading">All tests</a></div></div></div></div>`;
+      <p>Your teacher will check the test. To see your result later, open this site, enter the same name and choose this test.</p>
+      <div class="row"><a class="btnlike pri" href="#">Start page</a></div></div></div></div>`;
   }
 }
 function modal(html){ $("#modalIn").innerHTML = html; $("#modal").classList.remove("hidden"); $("#modalIn button")?.focus(); }
@@ -1159,27 +1092,6 @@ function startProtect(){ if (protecting) return; protecting = true; ["copy","cut
 function stopProtect(){ if (!protecting) return; protecting = false; ["copy","cut","paste","contextmenu","dragstart"].forEach(t => document.removeEventListener(t, block)); document.removeEventListener("visibilitychange", onLeave); removeEventListener("blur", onLeave); removeEventListener("focus", onFocus); }
 
 /* ---------- student result ---------- */
-function resultLookup(){
-  app.innerHTML = `<main class="reading-library">${libraryHeader()}<div class="test-setup">
-    <h1>My results</h1><p>Use the same name you entered when starting your test.</p>
-    <form id="f">${nameFields()}<button class="pri">Show results</button></form><div id="out" class="result-list" aria-live="polite"></div></div></main>`;
-  const form=$("#f"), out=$("#out");
-  async function find(){
-    const first=$("#fn").value.trim(), last=$("#ln").value.trim();
-    if (!first || !last) { out.textContent="Enter your first and last name."; return; }
-    rememberName(first,last);
-    let recs=Store.findByName(first,last);
-    if (CLOUD_URL) {
-      out.textContent="Looking up results…";
-      try { recs=await Cloud.mine(first,last); } catch { if (!recs.length) { out.textContent=NET; return; } }
-    }
-    out.innerHTML=recs.map(r=>r.practice || r.status!=="in-progress" ? resultHtml(r) : "").join("") ||
-      "<p>No results found for this name in this browser.</p>";
-  }
-  form.addEventListener("submit",e=>{e.preventDefault(); find();});
-  if (studentName.first && studentName.last) find();
-}
-
 /* ---------- teacher ---------- */
 /* ---------- tests and media ----------
    Demo: tests are kept in this browser (localStorage), recordings and pictures in IndexedDB.
@@ -1268,7 +1180,7 @@ const Cloud = {
   pushAttempt(rec){
     const sig = rec.status + "|" + rec.section;
     Sync.add("a:" + rec.id, async () => { const r = Store.get(rec.id); if (!r || r.preview) return;
-      const s2 = r.status + "|" + r.section; await api("putAttempt", {attempt: r}, teacherOk); this.sent[r.id] = s2; }, this.sent[rec.id] === sig ? 15000 : 0);
+      const s2 = r.status + "|" + r.section; try { await api("putAttempt", {attempt: r}, teacherOk); } catch (e) { if (e.code !== "taken") throw e; } this.sent[r.id] = s2; }, this.sent[rec.id] === sig ? 15000 : 0);
   },
   async media(id){
     const chunks = []; let parts = 1, mime = "";
@@ -1416,7 +1328,7 @@ function problems(t){
 async function startAttempt(t, first, last, preview){
   await useTest(t);
   S = {id:newId("s"), first, last, testId:t.id, startedAt:now(), status:"in-progress",
-       section:"listening", started:{}, ends:{}, ans:{listening:{},reading:{},writing:{0:"",1:""}}, flags:{}, leaves:[], part:{}};
+       section:ORDER.find(hasSection) || "reading", started:{}, ends:{}, ans:{listening:{},reading:{},writing:{0:"",1:""}}, flags:{}, leaves:[], part:{}};
   if (preview) S.preview = true;
   save(); Cur.set(S.id);
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
@@ -1473,7 +1385,7 @@ async function teacherGate(next){
   app.innerHTML=`<main class="reading-library">${libraryHeader()}<div class="test-setup"><h1>Teacher workspace</h1>
     <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required maxlength="256"></div>
     <p class="err" id="err" role="alert"></p><button class="pri">Open</button></form>
-    ${!CLOUD_URL && localTeacherSession()==="1"?`<p class="note">Initial workspace password <strong>teacher</strong></p>`:""}</div></main>`;
+    </div></main>`;
   const form=$("#f"), button=form.querySelector("button"), error=$("#err");
   form.addEventListener("submit",async e=>{
     e.preventDefault();
@@ -1577,7 +1489,11 @@ function confirmDeleteTest(test, onDeleted){
       if (test.assigned) {
         if (E?.id===test.id) clearTimeout(edTimer);
         if (!Tests.del(test.id)) throw new Error("Browser storage is unavailable.");
-      } else await ReadingEdits.remove(test);
+      } else {
+        await ReadingEdits.remove(test).catch(()=>{});
+        const pub=Tests.get(test.id);
+        if (pub?.readingOnly && !Tests.put({...pub,status:"draft",deleted:true})) throw new Error("Browser storage is unavailable.");
+      }
       if (location.hash===hash && $("#mYes")===confirm) { closeModal(); onDeleted(); }
     } catch {
       error.textContent="Could not delete the test. Please try again.";
@@ -1670,6 +1586,12 @@ app.addEventListener("click",event=>{
   const link=event.target.closest?.(".reading-editor a[href^='#']");
   if (link && E?.unsaved && !confirm("Leave the editor without saving these changes?")) event.preventDefault();
 });
+// a Reading test the teacher has saved: kept with the other tests, so it reaches students and her other devices
+function publishedReading(id){ const t=Tests.get(id); return t?.readingOnly && !t.deleted ? t : null; }
+function publishedEntry(t){
+  return {id:t.id, title:t.title, format:t.entry?.format || "Academic", category:"custom", categoryLabel:"Teacher-created Reading tests",
+    available:true, questions:indexSection(t.reading).length, minutes:Math.round(t.reading.seconds/60), marked:readingKeyCount(t)};
+}
 function readingTemplate(id){
   const t=blankTest();
   t.reading = {seconds:1200,parts:[{title:"Passage 1",ptext:"",groups:[newGroup("gap")]}]};
@@ -1685,12 +1607,15 @@ async function readingEditor(id){
   } else {
     loading("Loading test editor…");
     try {
-      const entry=(await catalogEntries()).find(t=>t.id===id);
-      if (entry?.deleted) return readingError(()=>readingLibrary(true),true,"This test was deleted.");
+      const pub=publishedReading(id);
+      let entry=(await catalogEntries()).find(t=>t.id===id);
+      if (pub && (!entry || entry.deleted)) entry=publishedEntry(pub);
+      if (entry?.deleted || Tests.get(id)?.deleted) return readingError(()=>readingLibrary(true),true,"This test was deleted.");
       if (!entry?.available) throw new Error("Test unavailable");
-      const test=await loadReading(entry);
+      const reading=pub ? structuredClone(pub.reading) : (await loadReading(entry)).reading;
+      if (pub) await loadMedia({reading});
       if (location.hash!==hash) return;
-      E=Object.assign(readingTemplate(id),{entry,title:entry.title,status:entry.status || "open",reading:test.reading});
+      E=Object.assign(readingTemplate(id),{entry,title:pub?.title || entry.title,status:pub?.status==="open"?"open":"draft",code:pub?.code || "",reading});
       E.reading.parts.forEach(p=>{ if (p.ptext==null) p.formatted=true; });
     } catch {
       if (location.hash===hash) readingError(()=>readingEditor(id),true,"Unable to open this test in the editor.");
@@ -1785,6 +1710,10 @@ async function storeReadingDraft(status){
   const err=$("#reading-save-error");
   const warnings=status==="open"?problems(test):[];
   if (!test.title.trim() && !warnings.includes("Give the test a name.")) warnings.unshift("Enter a test name.");
+  if (status==="open") {
+    const total=indexSection(test.reading).length, keyed=readingKeyCount(test);
+    if (keyed<total) warnings.push(`Add an answer key to every question before opening the test to students: ${total-keyed} of ${total} have none.`);
+  }
   if (warnings.length) { err.textContent=warnings[0]; err.focus(); return; }
   const buttons=[...app.querySelectorAll(".edtop button")];
   buttons.forEach(b=>b.disabled=true);
@@ -1792,6 +1721,7 @@ async function storeReadingDraft(status){
     const entry={...test.entry,title:test.title.trim(),status,revision:newId("rv"),
       questions:indexSection(test.reading).length,minutes:test.reading.seconds/60,marked:readingKeyCount(test)};
     await ReadingEdits.put(entry,test.reading);
+    if (!Tests.put(readingTestFor(test,status))) throw new Error("Browser storage is unavailable.");
     if (E!==test || !$("#reading-save-error")) return;
     Object.assign(E,{entry,status,title:entry.title,unsaved:false});
     if (location.hash==="#reading-edit/new") history.replaceState(null,"","#reading-edit/"+E.id);
@@ -1804,9 +1734,10 @@ function renderReadingEditor(){
   const open=E.status==="open", existing=location.hash!=="#reading-edit/new";
   app.innerHTML=`<div class="ed reading-editor">${libraryHeader(true)}
     <div class="editor-heading"><h1>${existing?"Edit Reading test":"New Reading test"}</h1>
-      <p class="note">${open?"Visible to students in this browser":"Draft · hidden from students"} · Changes are saved in this browser.</p></div>
+      <p class="note">${open?"Open to students":"Not open to students"} · ${CLOUD_URL?"Saved changes go to the shared storage.":"Changes are kept in this browser until the shared storage is connected."}</p></div>
     <div class="edtop">
       <div class="field"><label for="rename-reading">Test name</label><input type="text" id="rename-reading" data-path="title" value="${esc(E.title)}" maxlength="160"></div>
+      <div class="field"><label for="reading-code">Access code (optional)</label><input type="text" id="reading-code" data-path="code" value="${esc(E.code||"")}" maxlength="40" autocomplete="off"></div>
       <div class="field"><label for="reading-format">Test type</label><select id="reading-format" data-path="entry.format">${["Academic","General Training","Basic"].map(k=>`<option ${E.entry.format===k?"selected":""}>${k}</option>`).join("")}</select></div>
       <span class="note" id="saved" aria-live="polite">${E.unsaved?"Unsaved changes":E.entry.revision?"Saved":""}</span>
       <button class="ghost" id="try">Preview</button><button class="ghost" id="save-reading">${open?"Save changes":"Save draft"}</button>
@@ -2039,7 +1970,7 @@ function teacher(){
       const tt = Tests.get(r.testId), z = {raw:0,total:0,band:0}, l = tt ? scoreSection("listening", r.ans.listening, tt) : z, rd = tt ? scoreSection("reading", r.ans.reading, tt) : z, g = r.grade;
       return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${tt?esc(tt.title):`<span class="note">deleted test</span>`}</td><td>${fmtDate(r.startedAt)}</td>
       <td>${r.status==="checked"?`<span class="pill ok">Checked</span>`:r.status==="submitted"?`<span class="pill wait">To check</span>`:`<span class="pill">In progress: ${esc(r.section)}</span>`}</td>
-      <td>${l.raw}/${l.total} · ${l.band.toFixed(1)}</td><td>${rd.raw}/${rd.total} · ${rd.band.toFixed(1)}</td><td>${g?g.W.toFixed(1):"–"}</td><td>${g?`<b>${g.overall.toFixed(1)}</b>`:"–"}</td>
+      <td>${l.total?`${l.raw}/${l.total} · ${l.band.toFixed(1)}`:"—"}</td><td>${rd.total?`${rd.raw}/${rd.total} · ${rd.band.toFixed(1)}`:"—"}</td><td>${g?.W!=null?g.W.toFixed(1):"–"}</td><td>${g?`<b>${g.overall.toFixed(1)}</b>`:"–"}</td>
       <td>${r.leaves.length ? `<span class="bad">${r.leaves.length} ${r.leaves.length===1?"time":"times"}</span>` : "no"}</td></tr>`; }).join("")}
     </tbody></table></div><p id="results-count" class="note" role="status"></p></div>`;
   const tableRows=[...app.querySelectorAll("tr[data-id]")];
@@ -2070,6 +2001,7 @@ function student(id){
   const tt=r && Tests.get(r.testId); if (!tt) return teacher();
   setTest(tt);
   const l = scoreSection("listening", r.ans.listening), rd = scoreSection("reading", r.ans.reading), g = r.grade || {};
+  if (tt.readingOnly) return readingOnlyStudent(r, rd, id);
   const bandOpts = v => `<option value="">–</option>` + Array.from({length:19},(_,i)=>(18-i)*.5).map(b=>`<option value="${b}" ${v===b?"selected":""}>${b.toFixed(1)}</option>`).join("");
   const table = (s, name) => `<h3 style="margin-top:28px">${name}: ${s.raw} of ${s.total} correct, band ${s.band.toFixed(1)}</h3><div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Student answer</th><th>Correct answer</th><th>Mark</th></tr></thead><tbody>
     ${Object.entries(s.res).sort((a,b)=>a[0]-b[0]).map(([n,x])=>`<tr><td>${n}</td><td>${x.given?esc(x.given):`<span class="note">no answer</span>`}</td><td>${esc(x.key)}</td><td>${x.ok?`<span class="ok">✓</span>`:`<span class="bad">✗</span>`}</td></tr>`).join("")}</tbody></table></div>`;
@@ -2098,6 +2030,29 @@ function student(id){
     r.grade = {...c, L:l.band, R:rd.band, Lraw:l.raw, Ltotal:l.total, Rraw:rd.raw, Rtotal:rd.total, at:now()}; r.status = "checked"; Store.put(r); student(id); });
 }
 
+// a Reading-only test: nothing to grade by hand, the teacher looks at the answers and releases the result
+function readingOnlyStudent(r, rd, id){
+  app.innerHTML = `<div class="tpage"><div class="thead"><button class="ghost" id="back">‹ All students</button><span class="sp"></span>
+    ${r.status==="checked"?`<span class="pill ok">Result released</span>`:r.status==="submitted"?`<span class="pill wait">Waiting for your check</span>`:`<span class="pill">Still taking the test</span>`}</div>
+    <h1>${esc(r.first)} ${esc(r.last)}</h1>
+    <p class="note">${esc(T.title)} · Started ${fmtDate(r.startedAt)} · Submitted ${fmtDate(r.submittedAt)} · Left the test page ${r.leaves.length} ${r.leaves.length===1?"time":"times"}${r.leaves.length?": "+r.leaves.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}</p>
+    <div class="bands"><div><small>Reading</small><b>${rd.band.toFixed(1)}</b></div></div>
+    <div class="grade"><button class="pri" id="rel" ${r.status==="in-progress"?"disabled":""}>${r.status==="checked"?"Update the result":"Release the result"}</button></div>
+    <p class="note">The student sees the band and the number of correct answers only after you release the result. Answers and the key are shown only here.</p>
+    <h3 style="margin-top:28px">Reading: ${rd.raw} of ${rd.total} correct, band ${rd.band.toFixed(1)}</h3><div class="scroll"><table class="stack"><thead><tr><th>No.</th><th>Student answer</th><th>Correct answer</th><th>Mark</th></tr></thead><tbody>
+    ${Object.entries(rd.res).sort((a,b)=>a[0]-b[0]).map(([n,x])=>`<tr><td>${n}</td><td>${x.given?esc(x.given):`<span class="note">no answer</span>`}</td><td>${esc(x.key)}</td><td>${x.ok?`<span class="ok">✓</span>`:`<span class="bad">✗</span>`}</td></tr>`).join("")}</tbody></table></div></div>`;
+  $("#back").addEventListener("click", () => { location.hash="teacher/results"; });
+  $("#rel").addEventListener("click", () => {
+    r.grade = {readingOnly:true, R:rd.band, Rraw:rd.raw, Rtotal:rd.total, overall:rd.band, at:now()}; r.status = "checked"; Store.put(r); student(id);
+  });
+}
+// a library Reading test as the students get it: same runner, storage, key stripping and one attempt as a full test
+function readingTestFor(test, status){
+  return {id:test.id, title:test.title.trim(), readingOnly:true, status, code:String(test.code||"").trim(),
+    bands:{reading:test.reading.bands}, entry:{format:test.entry.format},
+    listening:{audio:[], audioNames:[], reviewSeconds:120, parts:[]},
+    reading:structuredClone(test.reading), writing:{seconds:3600, tasks:[]}};
+}
 window.EMF = {Tests, Store, Media, Sync, Cloud, Open}; // for automated checks
 route();
 }

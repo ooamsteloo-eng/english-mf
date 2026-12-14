@@ -48,7 +48,7 @@ function handle(r) {
     return {ok: true, tests: Object.values(tests), attempts: attempts};
   }
   if (a === "putTest") return locked(() => {
-    const t = r.test; if (!t || !/^t\w+$/.test(String(t.id)) || !t.listening || !t.reading || !t.writing) throw new Error("bad test");
+    const t = r.test; if (!t || !/^[A-Za-z0-9_-]{1,80}$/.test(String(t.id)) || !t.listening || !t.reading || !t.writing) throw new Error("bad test");
     const v = readJson("tests.json", {}); delete t.forStudent; v[t.id] = t; writeJson("tests.json", v); return {ok: true};
   });
   if (a === "deleteTest") return locked(() => { const v = readJson("tests.json", {}); delete v[r.id]; writeJson("tests.json", v); return {ok: true}; });
@@ -143,6 +143,9 @@ function putAttempt(rec, teacher) {
     if (!teacher) {
       if (old && (old.status !== "in-progress" || norm(old.first + " " + old.last) !== norm(rec.first + " " + rec.last)))
         return {ok: true, kept: true, status: old.status};
+      // one attempt per student and test: a second attempt under the same name is not accepted
+      const who = norm(rec.first + " " + rec.last);
+      if (!old && Object.values(v).some(x => x.id !== rec.id && norm(x.first + " " + x.last) === who)) return {ok: false, error: "taken"};
       delete rec.grade;
       if (rec.status !== "submitted") rec.status = "in-progress";
     }

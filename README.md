@@ -1,18 +1,18 @@
 # English MF
 
-English MF brings IELTS Reading practice and full IELTS mock tests into one catalog. Students open a test, enter their first and last names, and start when ready. **My results** shows saved and finished attempts under that name. Reading results can be filtered by correct, incorrect or unscored questions.
+Students see one page: the start of the test. They enter their first and last names, choose one of the tests the teacher has opened, type the access code if the test has one, and start. Each student takes a test once. The answers go to the teacher; the student sees no answer key and no mistakes, and sees the band and the number of correct answers only after the teacher releases the result (enter the same name and choose the same test). Copying and pasting are off during the test, and leaving the test page is recorded for the teacher.
 
-Open **Teacher workspace** to edit a Reading test from the catalog, create a new Reading or full IELTS test, or review **Student results**. Reading tests can be previewed, saved as drafts, shown to students, and hidden again. Use **Delete test** in **Manage tests** or in an editor to remove a Reading or full IELTS test from the catalog. Reading deletions apply to the current browser and preserve its saved attempts and results. A Reading attempt retains the version it started with if the teacher edits the test.
+The teacher's room opens at the address ending in `#teacher` or with three quick clicks on the logo. There the teacher edits Reading tests from the library or creates new ones, opens a test to students (**Show to students**, only when every question has an answer key), sets an optional access code, and reviews **Student results**: answers, the key, how many times the student left the page, and a button to release the result. Full IELTS tests (Listening, Reading, Writing) are made in the full test editor.
 
-Use **Teacher workspace → Change password** and enter the current password to choose a new one. The initial password for the standalone site is `teacher`. Its replacement is stored as a password verifier in the current browser. With shared storage, password changes apply to the storage script.
+Use **Teacher workspace → Change password** and enter the current password to choose a new one. Its replacement is stored as a password verifier in the current storage.
 
-The static GitHub Pages version stores Reading edits, attempts, and results in the browser where they were made. An existing anonymous Reading attempt can be linked to a name when reopened. Full IELTS tests continue to support the optional shared storage below.
+Without the shared storage (empty `CLOUD_URL`) everything stays in the browser where it was made, so this mode is only for trying the site on one computer.
 
 Open the published site or serve the repository over HTTP for local development. The catalog loads from `reading/catalog.json` and the hosted Reading tests load individually when opened.
 
 ## Shared storage on the teacher's Google account
 
-Full IELTS tests and their attempts can use the Drive folder "English MF data" of the teacher's own Google account. This lets students access the same assigned tests from their own browsers.
+Tests and attempts use the Drive folder "English MF data" of the teacher's own Google account. This lets students access the same assigned tests from their own browsers.
 
 - `apps-script/Code.gs` is the storage: a Google Apps Script web app. The teacher creates it at script.new,
   pastes this file, sets `TEACHER_PASSWORD` in her copy only (the repository keeps `CHANGE-ME`), runs `setup`
