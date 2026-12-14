@@ -1,6 +1,29 @@
 window.practice=(()=>{
   let generation=0, catalog, timer, stream, recorder, playback, view={}, root;
   const $=s=>root.querySelector(s), all=s=>Array.from(root.querySelectorAll(s));
+  const driveRecordings={
+  "11884": "1eDYWV8plpmQ62PMNzXAmu0llze3kgVe4",
+  "11885": "1Ew4QvP44h5oqr33H8XvD_PcJ06bd_bqd",
+  "11886": "1XJFxMic_Kxq-rdBSQPeuva9W27fJaNbW",
+  "11887": "1jrQGlu5GeQKnSN696qjyCmEYAevBdwgy",
+  "11904": "1Owjcwa7sFXeqm6dnEIph51_Ikdicgg5J",
+  "11905": "1D0yDoeYCvg_31Ln9Vj9Cz18MMqOxWvcN",
+  "11906": "1FJSfoDCJMa2_tZkeEidh0khveH0M2Zo7",
+  "11907": "1dXjB_fIQz1fyankoaQKmT31rP7egOeMS",
+  "11941": "1fIZO9HdzMF2XylrFRQsfAwo0XbKzxEW8",
+  "11942": "1FjyG71kMTC_vYZSlvoIkvCx_QWFaaDKM",
+  "11943": "1BuAW8imeYHj3Vz4BSf7kTk8c4JYs5ZmM",
+  "11944": "1HQ-BjV65C93hnVJMn9n6MqLsOlk2yPAX",
+  "11972": "1F5yxXm40HJv03dUSaXMKBLWUtPrqCjeL",
+  "11973": "1NdxhiCiw35TaF2igl1tjK3xdUGy8K5VW",
+  "11974": "1R2SpAA8iCvqhNGswN-BPPhd22Qxazp_Z",
+  "11975": "18pZqYXmxnW5XUgtEZvpr3Rg0XayQbXlY",
+  "12001": "1S05XzvrLUC1nnqECXy159klNjjNiyvIF",
+  "12002": "1rhrTbsTxNxCfbz4VDYN497W5g46GkzmG",
+  "12003": "1Q0de6Ee88HgNbbjsr5M5ZtTjlK5_uPCG",
+  "12004": "14cJG0tZOv5lSuVBQ9kYNwQzMJ0gBJE7i",
+  "3178707": "1nQO1hqgJgo4XZwIBr4CX6RaxsByXPVUB"
+};
   const skills=['listening','writing','speaking'];
   const cap=s=>s[0].toUpperCase()+s.slice(1);
   const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -148,6 +171,16 @@ window.practice=(()=>{
           <div class="paper">${paper}</div>${transcript?`<details><summary>Show transcript</summary>${transcript}</details>`:''}`;
         const player=$('.panel audio');
         const errorBox=$('#audioError');
+        const driveId=driveRecordings[sources[0]?.match(/\/(\d+)-/)?.[1]];
+        if(driveId){
+          const backup=document.createElement('a');
+          backup.href='https://drive.google.com/file/d/'+driveId+'/view';
+          backup.target='_blank';
+          backup.rel='noopener noreferrer';
+          backup.textContent='Play backup on Google Drive ↗';
+          backup.addEventListener('click',()=>player.pause());
+          player.after(backup);
+        }
         const fail=()=>errorBox.textContent='Audio unavailable. Try the original link below.';
         player.onerror=fail;
         const last=player.querySelector('source:last-child');if(last)last.onerror=fail;else fail();
