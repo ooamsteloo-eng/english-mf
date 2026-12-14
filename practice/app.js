@@ -46,6 +46,24 @@ window.practice=(()=>{
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
   }
   const shell=body=>`<main class="reading-library px"><header class="library-header"><a class="logo" href="#">English <i>MF</i></a><a href="#">Mock test home</a></header>${body}</main>`;
+  let illustrations;
+  async function loadIllustrations(parts){
+    const markup=JSON.stringify(parts);
+    if(!markup.includes('<img'))return parts;
+    const files=illustrations??=await fetchData('illustrations.json');
+    const paths=Object.keys(files).filter(url=>markup.includes(url));
+    const replacements=await Promise.all(paths.map(async url=>{
+      try {
+        const r=await fetch(files[url]);
+        if(!r.ok)return null;
+        const data=await r.text();
+        return /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(data)?[url,data]:null;
+      } catch {return null}
+    }));
+    let updated=markup;
+    for(const pair of replacements)if(pair)updated=updated.replaceAll(pair[0],pair[1]);
+    return JSON.parse(updated);
+  }
   async function open(app,h){
     root=app;
     const gen=generation, [,skill='listening',id]=h.split('/');
@@ -58,7 +76,8 @@ window.practice=(()=>{
       const row=catalog.find(r=>r[0]===id&&r[1]===skill);
       if(!row)throw Error('Test');
       const parts=(await fetchData(row[7]+'.bin'))[id];
-      if(gen===generation)run(row,parts);
+      const ready=await loadIllustrations(parts).catch(()=>parts);
+      if(gen===generation)run(row,ready);
     }catch(err){
       console.error(err);
       if(gen===generation)app.innerHTML=shell('<p>Could not load this practice. Try reloading in an up-to-date browser.</p><a href="#practice">Practice library</a>');
