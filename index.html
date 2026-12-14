@@ -266,12 +266,14 @@ tr.click{cursor:pointer}tr.click:hover{background:var(--soft)}
 table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<link rel="stylesheet" href="practice/style.css">
 </head>
 <body>
 <div id="app"><p style="padding:20px">English MF is loading…</p></div>
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="in" id="modalIn"></div></div>
 <audio id="audio" preload="auto"></audio>
 
+<script src="practice/app.js"></script>
 <script>
 {
 let T;
@@ -415,6 +417,7 @@ async function useTest(t){ await loadMedia(t); setTest(t); }
 
 /* ---------- routing ---------- */
 async function route(){
+  window.practice?.stop();
   clearInterval(tick); stopProtect(); closeModal(); audio.pause();
   const h = location.hash.slice(1);
   scrollTo(0,0);
@@ -433,6 +436,7 @@ async function route(){
   if (h.startsWith("edit/")) return teacherGate(() => editor(decodeURIComponent(h.slice(5))));
   const id = Cur.get(), rec = id && Store.get(id), t = rec && (rec.preview || !CLOUD_URL ? Tests.get(rec.testId) : Open.get(rec.testId));
   if (rec && rec.status === "in-progress" && t) { if (CLOUD_URL) loading("Loading the test…"); await useTest(t); S = rec; return resume(); }
+  if (h==="practice" || h.startsWith("practice/")) return window.practice.open(app,h);
   // students have one page: the start of the test. Old links (library, practice, results) lead there too.
   if (h) history.replaceState(null, "", location.pathname + location.search);
   return home();
@@ -544,7 +548,7 @@ async function loadReading(entry, revision = entry.revision){
 function libraryHeader(manage = false){
   const hash=location.hash;
   if (!manage) return `<header class="library-header"><a class="logo" href="#">English <i>MF</i></a></header>`;
-  const links=[["teacher","Manage tests"],["teacher/results","Student results"],["teacher/password","Change password"],["","Student page"],["teacher/lock","Lock workspace"]];
+  const links=[["teacher","Manage tests"],["teacher/results","Student results"],["teacher/password","Change password"],["practice","Practice library"],["","Student page"],["teacher/lock","Lock workspace"]];
   return `<header class="library-header"><a class="logo" href="#teacher">English <i>MF</i></a>
     <nav aria-label="Teacher workspace">
       ${links.map(([route,label])=>`<a href="#${route}"${hash==="#"+route?' aria-current="page"':""}>${label}</a>`).join("")}
@@ -733,7 +737,7 @@ async function home(preselected = ""){
       <div class="field hidden" id="codef"><label for="code">Access code</label><input id="code" type="text" autocomplete="off" autocapitalize="off"></div>
       <p class="err" id="err"></p>
       <button class="pri" style="width:100%">Start the test</button>
-    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div></div></div></div>`;
+    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div><section class="practice-entry"><h2>Independent practice</h2><nav aria-label="Practice by skill">${["Listening","Writing","Speaking"].map(skill=>`<a href="#practice/${skill.toLowerCase()}">${skill} ↗</a>`).join("")}</nav></section></div></div></div>`;
   teacherDoor();
   if (!open.length) return;
   const chosen = () => open.length > 1 ? open.find(x => x.id === $("#tt").value) : open[0];
