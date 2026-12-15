@@ -719,7 +719,7 @@ function libraryHeader(manage = false){
   const links=[["teacher","Assign tests"],["teacher/assignments","Assignments"],["teacher/results","Student results"],["teacher/password","Change password"],["train/full","Practice library"],["","Student page"],["teacher/lock","Lock workspace"]];
   return `<header class="library-header"><a class="logo" href="#teacher">English <i>MF</i></a>
     <nav aria-label="Teacher workspace">
-      <a href="guide.html" lang="ru" target="_blank" rel="noopener">Инструкция ↗</a>${links.map(([route,label])=>`<a href="#${route}"${hash==="#"+route?' aria-current="page"':""}>${label}</a>`).join("")}
+      <a href="guide.html" hreflang="ru" target="_blank" rel="noopener">Teacher's Guide ↗</a>${links.map(([route,label])=>`<a href="#${route}"${hash==="#"+route?' aria-current="page"':""}>${label}</a>`).join("")}
     </nav></header>`;
 }
 function readingError(retry, manage = false, message = "Unable to load this page. Please try again."){
@@ -1647,7 +1647,7 @@ async function teacherGate(next){
     lockTeacher();
   }
   if (teacherOk) return next();
-  app.innerHTML=`<main class="reading-library">${libraryHeader()}<div class="test-setup"><h1>Teacher workspace</h1><p><a href="guide.html" target="_blank" rel="noopener" lang="ru">Инструкция для преподавателя ↗</a></p>
+  app.innerHTML=`<main class="reading-library">${libraryHeader()}<div class="test-setup"><h1>Teacher workspace</h1><p><a href="guide.html" hreflang="ru" target="_blank" rel="noopener">Teacher's Guide ↗</a></p>
     <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required maxlength="256"></div>
     <p class="err" id="err" role="alert"></p><button class="pri">Open</button></form>
     </div></main>`;
