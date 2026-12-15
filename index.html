@@ -342,7 +342,20 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .hub h1{font-size:clamp(26px,4vw,38px);margin:20px 0}
 .hub #kinds,.pieces{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .hub #kinds button,.hub .row button,.hub .btnlike{font-size:14px;padding:10px 14px}
-.hub details{background:#f5f7fb;border-radius:14px;border:1px solid #d9e2ec;margin:18px 0;padding:16px}
+.hub .library-card,.hub dialog,.hub button,.hub .tip{overflow-wrap:anywhere}
+.hub details .ghost{background:white;color:#203552;border-color:#afc1d6}
+.hub #mix[hidden]{display:none}
+.hub dialog .field{color:#203552}
+.hub .library-card .row,.hub dialog .row{flex-wrap:wrap;gap:8px}
+.hub .library-card .ghost.stop{color:#96242c;border-color:#dc9fa5}
+.hub .archive{display:flex;gap:8px;margin:20px 0}
+.hub .archive button[aria-pressed=true]{background:#204779;color:white;border-color:#204779}
+.hub #assignBox .note,.hub #assignBox .ghost{color:#384d66}
+.hub #assignBox .ghost{background:white;border:1px solid #a3b1c5}
+.resultsFilter{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;align-items:end;margin:18px 0}
+.resultsFilter label{display:grid;gap:6px;min-width:0;font-size:14px}
+.resultsFilter input,.resultsFilter select{min-width:0;width:100%;padding:10px;border:1px solid #9aaec5;border-radius:9px;font:inherit;background:white;color:#182c49}
+.hub details{color:#203552;background:#f5f7fb;border-radius:14px;border:1px solid #d9e2ec;margin:18px 0;padding:16px}
 .hub summary{cursor:pointer;font-weight:700}
 .banktools{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:14px}
 .banktools label{min-width:0;display:grid;gap:6px;font-weight:600;font-size:14px}
@@ -570,7 +583,11 @@ async function route(){
     location.replace("#");
     return;
   }
-  if (h === "teacher") return teacherGate(dashboard);
+  if (h==="teacher" || h==="teacher/assignments"){
+    const assigned=h!=="teacher";
+    if(assigned!==(filters.kind==="assigned")) Object.assign(filters,{kind:assigned?"assigned":"full",q:"",status:"",series:"",page:0,closed:false});
+    return teacherGate(dashboard);
+  }
   if(h==="teacher/files")return teacherGate(()=>readingLibrary(true));
   if (h === "teacher/results") return teacherGate(teacher);
   if (h === "teacher/password") return teacherGate(teacherPasswordSettings);
@@ -699,7 +716,7 @@ async function loadReading(entry, revision = entry.revision){
 function libraryHeader(manage = false){
   const hash=location.hash;
   if (!manage) return `<header class="library-header"><a class="logo" href="#">English <i>MF</i></a></header>`;
-  const links=[["teacher","Assign tests"],["teacher/results","Student results"],["teacher/password","Change password"],["train/full","Practice library"],["","Student page"],["teacher/lock","Lock workspace"]];
+  const links=[["teacher","Assign tests"],["teacher/assignments","Assignments"],["teacher/results","Student results"],["teacher/password","Change password"],["train/full","Practice library"],["","Student page"],["teacher/lock","Lock workspace"]];
   return `<header class="library-header"><a class="logo" href="#teacher">English <i>MF</i></a>
     <nav aria-label="Teacher workspace">
       <a href="guide.html" lang="ru" target="_blank" rel="noopener">Инструкция ↗</a>${links.map(([route,label])=>`<a href="#${route}"${hash==="#"+route?' aria-current="page"':""}>${label}</a>`).join("")}
@@ -951,7 +968,7 @@ async function cloudStart(first, last, t){
       j.test={...main.test,id:t.id};
     }
     Open.put(j.test); wait("Loading test materials…");
-    if (here) { here.device=localStorage.getItem("emf_device"); await useTest(j.test); if(!formAtStart.isConnected)return; here.testTitle=j.test.title; S = here; Store.keep(here); Cur.set(here.id); return resume(); }
+    if (here) { here.device=localStorage.getItem("emf_device"); await useTest(j.test); if(!formAtStart.isConnected)return; here.testTitle||=j.test.title; S = here; Store.keep(here); Cur.set(here.id); return resume(); }
     await startAttempt(j.test, first, last, false, $("#code").value);
   } catch { fail(NET); }
 }
@@ -993,7 +1010,7 @@ function resultHtml(r){
   if (r.practice) return `<article class="library-card"><h2>${esc(r.testTitle)}</h2><p class="note">${fmtDate(r.startedAt)}</p>
     <p>${r.readingGrade?readingSummary(r.readingGrade):"In progress"}</p>
     <div class="row"><a class="btnlike ghost" href="#${r.status==="checked"?"reading-result/"+esc(r.id):"reading/"+esc(r.testId)}">${r.status==="checked"?"View result":"Continue"}</a></div></article>`;
-  const tt = Tests.get(baseTestId(r.testId)), head = `<h3 style="margin-top:18px">${esc(tt?.title || r.testTitle || "Test")} · ${attemptLabel(r)}</h3>`;
+  const tt = Tests.get(baseTestId(r.testId)), head = `<h3 style="margin-top:18px">${esc(r.testTitle || tt?.title || "Test")} · ${attemptLabel(r)}</h3>`;
   if (r.status !== "checked") return head + '<p><span class="pill wait">Awaiting teacher review</span></p>'+submissionInfo(r);
   const g = r.grade;
   if(g?.summary)return head+`<div class="bands">${g.summary.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>`;
@@ -1333,7 +1350,7 @@ const Tests = {
     return v;
   },
   _save(v){ memTests = v; if(CLOUD_URL)return true; try { localStorage.setItem(TESTS_KEY, JSON.stringify(v)); return true; } catch { return !!CLOUD_URL; } },
-  list(){ return Object.values(this._all()).filter(t => t.id !== "demo-1" && t.id!=="emf_bank_v1" && !t.refs && !t.id.includes("_retry_")).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
+  list(){ return Object.values(this._all()).filter(t => t.id !== "demo-1" && t.id!=="emf_bank_v1" && !t.refs && !t.snapshotOf && !t.id.includes("_retry_")).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
   get(id){ return this._all()[id]; },
   put(t){ const v = this._all(); t.updatedAt = now(); delete t.forStudent; v[t.id] = t; const ok = this._save(v); if (CLOUD_URL) Cloud.pushTest(t.id); return ok; },
   del(id){ const v = this._all(); delete v[id]; const ok=this._save(v); if (CLOUD_URL) Cloud.deleteTest(id); return ok; }
@@ -1606,6 +1623,7 @@ function hasTeacherSession(){
   return !!saved && saved===(CLOUD_URL?"1":localTeacherSession());
 }
 function lockTeacher(){
+  clearJournal();
   if(CLOUD_URL){teacherRecords=null;memTests=null;}
   teacherOk=false; teacherPw="";
   sessionValue("emf_t",null); sessionValue("emf_pw",null);
@@ -2220,19 +2238,33 @@ function bindEditor(root = app){
 
 /* ---------- students ---------- */
 let resultQuery="";
+const journal={id:"",group:"",date:""};
+function clearJournal(){resultQuery="";Object.assign(journal,{id:"",group:"",date:""})}
+function journalDay(ts){
+ const d=new Date(ts);
+ return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-");
+}
 function teacher(){
   const rows=Store.list().filter(r=>!r.preview);
+  const tests=fileTests(),groups=[...new Set(tests.map(t=>t.groupLabel).filter(Boolean))].sort();
+  if(!tests.some(t=>t.id===journal.id))journal.id="";
+  if(!groups.includes(journal.group))journal.group="";
   app.innerHTML = `<div class="tpage">${tHead()}<div class="row"><h1>Student results</h1><button id="refreshResults" class="ghost">Refresh results</button></div>
     <p class="note">Select a row to review the attempt. Only submitted assignments can be graded. Independent practice stays on the student’s device. ${CLOUD_URL ? "" : `<button class="ghost mini" id="reset">Clear student data</button>`}</p>
     ${CLOUD_URL?"":'<label class="btnlike ghost">Import student answers<input hidden type="file" id="incoming" accept=".json"></label><p id="importNotice" role="alert" class="err"></p>'}
-    <div class="field result-search"><label for="student-search">Search by student name or test</label><input id="student-search" type="text" value="${esc(resultQuery)}"></div>
+    <div class="resultsFilter">
+    <label>Student or test<input id="student-search" type="search" value="${esc(resultQuery)}"></label>
+    <label>Group<select id="jGroup"><option value="">All groups</option>${groups.map(g=>`<option ${journal.group===g?"selected":""}>${esc(g)}</option>`).join("")}</select></label>
+    <label>Assignment<select id="jAssignment"><option value="">All assignments</option>${tests.map(t=>`<option value="${esc(t.id)}" ${journal.id===t.id?"selected":""}>${esc(t.title)} · ${t.status==="open"?"Active":"Closed"} · ${esc(t.id.slice(-5))}</option>`).join("")}</select></label>
+    <label>Started on<input type="date" id="jDate" value="${esc(journal.date)}"></label>
+    <button class="ghost" id="jReset">Clear filters</button></div>
     <div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Test</th><th>Started</th><th>Status</th><th>Listening</th><th>Reading</th><th>Writing / Speaking</th><th>Overall</th><th>Left the page</th></tr></thead><tbody>
     ${rows.map(r => {
       if (r.practice) return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b></td><td>${esc(r.testTitle)}</td>
         <td>${fmtDate(r.startedAt)}</td><td>${r.status==="checked"?"Checked":"In progress"}</td><td>—</td>
         <td>${r.readingGrade?readingSummary(r.readingGrade):"—"}</td><td>—</td><td>—</td><td>—</td></tr>`;
       const tt = Tests.get(baseTestId(r.testId)), z = {raw:0,total:0,band:0}, l = tt ? scoreSection("listening", r.ans.listening, tt) : z, rd = tt ? scoreSection("reading", r.ans.reading, tt) : z, g = r.grade;
-      return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${tt?esc(tt.title):`<span class="note">deleted test</span>`}<br><small>${attemptLabel(r)}</small></td><td>${fmtDate(r.startedAt)}</td>
+      return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${r.testTitle||tt?esc(r.testTitle||tt.title):`<span class="note">deleted test</span>`}<br><small>${attemptLabel(r)}</small></td><td>${fmtDate(r.startedAt)}</td>
       <td>${r.status==="checked"?`<span class="pill ok">Checked</span>`:r.status==="submitted"?`<span class="pill wait">To check</span>`:`<span class="pill">In progress: ${esc(r.section)}</span>`}</td>
       <td>${tt?.refs?esc(g?.listening||(tt.refs.listening?"Pending":"—")):l.total?`${l.raw}/${l.total} · ${l.band.toFixed(1)}`:"—"}</td><td>${tt?.refs?esc(g?.reading||(tt.refs.reading?"Pending":"—")):rd.total?`${rd.raw}/${rd.total} · ${rd.band.toFixed(1)}`:"—"}</td><td>${g?.W!=null?g.W.toFixed(1):"–"}</td><td>${g?.overall!=null?`<b>${g.overall.toFixed(1)}</b>`:"–"}</td>
       <td>${r.leaves.length ? `<span class="bad">${r.leaves.length} ${r.leaves.length===1?"time":"times"}</span>` : "no"}</td></tr>`; }).join("")}
@@ -2243,14 +2275,17 @@ function teacher(){
   function filterResults(){
     resultQuery=$("#student-search").value;
     let visible=0;
-    tableRows.forEach(row=>{
-      const match=norm(row.cells[0].textContent+" "+row.cells[1].textContent).includes(norm(resultQuery));
+    journal.id=$("#jAssignment").value;journal.group=$("#jGroup").value;journal.date=$("#jDate").value;
+    tableRows.forEach((row,i)=>{
+      const r=rows[i],id=baseTestId(r.testId||""),t=Tests.get(id);
+      const match=(!journal.id||id===journal.id)&&(!journal.group||t?.groupLabel===journal.group)&&(!journal.date||journalDay(r.startedAt)===journal.date)&&norm([row.cells[0].textContent,row.cells[1].textContent,t?.sourceTitle,t?.title].join(" ")).includes(norm(resultQuery));
       row.classList.toggle("hidden",!match);
       if (match) visible++;
     });
     $("#results-count").textContent=visible===0?"No matching attempts.":`${visible} ${visible===1?"attempt":"attempts"}`;
   }
-  $("#student-search").addEventListener("input",filterResults);
+  for(const field of app.querySelectorAll(".resultsFilter input,.resultsFilter select"))field.addEventListener("input",filterResults);
+  $("#jReset").onclick=()=>{clearJournal();teacher()};
   filterResults();
   tableRows.forEach(tr => { const open = () => { location.hash="teacher/result/"+tr.dataset.id; }; tr.addEventListener("click", open); tr.addEventListener("keydown", e => { if (e.key==="Enter") open(); }); });
   $("#reset")?.addEventListener("click", () => { modal(`<h2>Clear student data?</h2><p>All attempts saved in this browser will be removed. Tests stay.</p><div class="row"><button class="danger" id="mYes">Clear</button><button id="mNo">Cancel</button></div>`);
@@ -2274,7 +2309,7 @@ function student(id){
   app.innerHTML = `<div class="tpage"><div class="thead"><button class="ghost" id="back">‹ All students</button><span class="sp"></span>
     ${r.status==="checked"?`<span class="pill ok">Result released</span>`:r.status==="submitted"?`<span class="pill wait">Waiting for your check</span>`:`<span class="pill">Still taking the test</span>`}</div>
     <h1>${esc(r.first)} ${esc(r.last)}</h1>
-    <p class="note">${esc(T.title)} · ${attemptLabel(r)} · Started ${fmtDate(r.startedAt)} · Submitted ${fmtDate(r.submittedAt)} · Left the test page ${r.leaves.length} ${r.leaves.length===1?"time":"times"}${r.leaves.length?": "+r.leaves.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}${r.exits?.length?` · Used Exit ${r.exits.length} ${r.exits.length===1?"time":"times"}: `+r.exits.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}</p>
+    <p class="note">${esc(r.testTitle||T.title)} · ${attemptLabel(r)} · Started ${fmtDate(r.startedAt)} · Submitted ${fmtDate(r.submittedAt)} · Left the test page ${r.leaves.length} ${r.leaves.length===1?"time":"times"}${r.leaves.length?": "+r.leaves.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}${r.exits?.length?` · Used Exit ${r.exits.length} ${r.exits.length===1?"time":"times"}: `+r.exits.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}</p>
     <div class="bands"><div><small>Listening</small><b>${l.band.toFixed(1)}</b></div><div><small>Reading</small><b>${rd.band.toFixed(1)}</b></div>
       <div><small>Writing</small><b id="wb">${g.W!=null?g.W.toFixed(1):"–"}</b></div><div><small>Overall</small><b id="ob">${g.overall!=null?g.overall.toFixed(1):"–"}</b></div></div>
     <h2>Writing</h2>
@@ -2405,13 +2440,25 @@ async function dashboard(){
  const h=location.hash;
  try{await bankInit()}catch{loading("Could not load the library. Reload to retry.");return}
  if(location.hash!==h)return;
- const v=filters,kinds={full:"Full tests",...labels,assigned:"Assignments"};
+ const v=filters,assigned=v.kind==="assigned",kinds={full:"Full tests",...labels,assigned:"Assignments"};
+ const entries=fileTests().sort((a,b)=>b.updatedAt-a.updatedAt),active=entries.filter(t=>t.status==="open"),closed=entries.length-active.length;
+ const catalog=new Map(rows.map(x=>[canonical(x.refs),x.title]));
+ const material=t=>t.refs?catalog.get(canonical(t.refs))||t.sourceTitle||"Custom IELTS test":t.sourceTitle||t.title;
+ const index=new Map();
+ for(const t of entries){
+   const ref=t.refs||(t.id==="cam7-academic-1"&&original);
+   if(!ref)continue;
+   const key=canonical(ref);
+   if(!index.has(key))index.set(key,[]);
+   index.get(key).push(t);
+ }
  app.innerHTML=`<main class="reading-library hub">${libraryHeader(true)}
- <div class="row"><h1>Assign tests</h1><span class="sp"></span><a class="btnlike ghost" href="#teacher/files">Edit library</a><a class="btnlike ghost" href="#edit/new">New test</a></div>
- <p class="tip">Choose a full test or a single skill. Select <b>Assign test</b> → <b>Open for students</b>, then copy the link. Use <b>Assignments</b> to manage open tests.</p><nav id="kinds" aria-label="Test type">${Object.entries(kinds).map(([k,label])=>`<button class="${v.kind===k?"pri":"ghost"}" aria-pressed="${v.kind===k}" data-kind="${k}">${label} · ${k==="assigned"?fileTests().length:rows.filter(x=>x.kind===k).length}</button>`).join("")}</nav>
- <div id="mix"></div>
- <div class="banktools"><label>Search<input type="search" id="bq" placeholder="Book, test or topic" value="${esc(v.q)}"></label>
- <label>Readiness<select id="bf"><option value="">All tests</option><option value="ready">Ready only</option><option value="issues">Incomplete only</option><option value="open">Open to students</option></select></label>
+ <div class="row"><h1>${assigned?"Assignments":"Assign tests"}</h1><span class="sp"></span><a class="btnlike ghost" href="#teacher/files">Edit library</a><a class="btnlike ghost" href="#edit/new">New test</a></div>
+ <p class="tip">${assigned?"Close an assignment to move it to Closed. Reopen keeps the same link and attempts. Assign again creates a separate link and fresh attempts.":"Choose a test for each group. Assign test always creates a new link. Manage existing links in Assignments."}</p><nav id="kinds" aria-label="Test type">${Object.entries(kinds).map(([k,label])=>`<button class="${v.kind===k?"pri":"ghost"}" aria-pressed="${v.kind===k}" data-kind="${k}">${label} · ${k==="assigned"?active.length:rows.filter(x=>x.kind===k).length}</button>`).join("")}</nav>
+ <div id="mix" ${assigned?"hidden":""}></div>
+ ${assigned?`<div class="archive" role="group" aria-label="Assignment status"><button id="activeTab" class="ghost" aria-pressed="${!v.closed}">Active · ${active.length}</button><button id="closedTab" class="ghost" aria-pressed="${!!v.closed}">Closed · ${closed}</button></div>`:""}
+ <div class="banktools"><label>Search<input type="search" id="bq" placeholder="${assigned?"Assignment, group or test":"Book, test or topic"}" value="${esc(v.q)}"></label>
+ <label>Readiness<select id="bf"><option value="">All tests</option><option value="ready">Ready only</option><option value="issues">Incomplete only</option>${assigned?"":'<option value="open">Open to students</option>'}</select></label>
  <label>Series<select id="bs"><option value="">All series</option>${[...new Map(rows.filter(x=>x.kind===v.kind).map(x=>[x.series,x.label]))].map(([k,l])=>`<option value="${esc(k)}">${esc(l)}</option>`).join("")}</select></label></div>
  <p class="note" id="matched" role="status"></p><div class="library-grid" id="cards"></div>
  <div class="library-pages"><button class="ghost" id="prevBank">Previous</button><span id="bankpage"></span><button class="ghost" id="nextBank">Next</button></div>
@@ -2420,31 +2467,43 @@ async function dashboard(){
  function build(){
    $("#mix").innerHTML=`<details ${Object.keys(mix).length?"open":""}><summary>Build a custom test · ${Object.keys(mix).length}/3</summary><div class="pieces">${ORDER.map(k=>`<button class="ghost" data-pick="${k}">${mix[k]?esc(source(k,mix[k]).title):"+ "+labels[k]}</button>`).join("")}</div>
    <div class="row"><button class="pri" id="combine" ${Object.keys(mix).length===3?"":"disabled"}>Assign custom test</button><button class="ghost" id="resetMix">Clear</button></div></details>`;
-   $("#resetMix").onclick=()=>{mix={};build()};$("#combine").onclick=()=>{const t=fileTests().find(t=>canonical(t.refs||{})===canonical(mix));editAssignment({title:"Custom IELTS test",refs:{...mix}},t)};
+   $("#resetMix").onclick=()=>{mix={};build()};$("#combine").onclick=()=>{editAssignment({title:"Custom IELTS test",refs:{...mix}})};
    $("#mix").querySelectorAll("[data-pick]").forEach(b=>b.onclick=()=>tab(b.dataset.pick));
  }
- function tab(k){Object.assign(v,{kind:k,q:"",series:"",page:0,status:""});dashboard()}
+ function tab(k,closed=false){
+   Object.assign(v,{kind:k,q:"",series:"",page:0,status:"",closed});
+   const target=k==="assigned"?"#teacher/assignments":"#teacher";
+   if(location.hash===target)dashboard();else location.hash=target;
+ }
+ if(assigned){$("#activeTab").onclick=()=>tab("assigned");$("#closedTab").onclick=()=>tab("assigned",true)}
  $("#kinds").querySelectorAll("button").forEach(b=>b.onclick=()=>tab(b.dataset.kind));
  const searchText=s=>s.toLowerCase().replace(/\b0+(\d)/g,"$1");
  function draw(){
-   const items=fileTests(),terms=searchText(v.q).trim().split(/\s+/);
-   const assignments=new Map();for(const t of items){const ref=t.refs||(t.id==="cam7-academic-1"&&original);if(ref)assignments.set(canonical(ref),t)}
-   let list=v.kind==="assigned"?items.map(t=>({title:t.title,t,refs:t.refs})):rows.filter(x=>x.kind===v.kind).map(x=>({...x,t:assignments.get(canonical(x.refs))}));
+   const terms=searchText(v.q).trim().split(/\s+/);
+   let list=assigned?entries.filter(t=>(t.status==="open")===!v.closed).map(t=>({title:t.title,t,refs:t.refs,label:[t.groupLabel,material(t)].join(" ")})):
+     rows.filter(x=>x.kind===v.kind).map(x=>({...x,active:(index.get(canonical(x.refs))||[]).filter(t=>t.status==="open").length}));
    list=list.filter(x=>(!v.series||v.series===x.series)&&terms.every(q=>{const title=searchText(x.title+" "+(x.label||""));return /^\d+$/.test(q)?title.split(/\D+/).includes(q):title.includes(q)})).map(x=>({...x,a:x.refs?audit(x.refs):{ok:true,detail:"Teacher file"}}));
    const ready=list.filter(x=>x.a.ok).length,total=list.length;
-   list=list.filter(x=>!v.status||(v.status==="open"?x.t?.status==="open":v.status==="ready"?x.a.ok:!x.a.ok));
+   list=list.filter(x=>!v.status||(v.status==="open"?x.active>0:v.status==="ready"?x.a.ok:!x.a.ok));
    const pages=Math.max(1,Math.ceil(list.length/12));v.page=Math.min(v.page,pages-1);
    $("#matched").textContent=list.length+" matches · "+ready+" ready · "+(total-ready)+" incomplete";
    $("#prevBank").disabled=!v.page;$("#nextBank").disabled=v.page>=pages-1;$("#bankpage").textContent=(v.page+1)+" / "+pages;
    const shown=list.slice(v.page*12,v.page*12+12);
    $("#cards").innerHTML=shown.map(({title,t,a,kind},i)=>`<article class="library-card ${a.ok?"isready":"isincomplete"}">
-    <span class="note">${t?.status==="open"?"Open to students":t?"Closed":"Not assigned"}</span><h2>${esc(title)}</h2>${quality(a)}
-    <div class="row"><button data-assign="${i}" class="pri">${t?"Manage":"Assign test"}</button>
-    ${t?.status==="open"?`<button class="ghost" data-copylink="${i}">Copy link</button>`:""}
-    ${ORDER.includes(kind)?`<button class="ghost" data-add="${i}">+ Custom test</button>`:""}</div></article>`).join("")||"<p>No tests match these filters.</p>";
+    <span class="note">${t?(v.closed?"Closed":"Open to students"):(shown[i].active?shown[i].active+" active · new link on assignment":"Not assigned")}</span>
+    <h2>${esc(title)}</h2>
+    ${t?`<p class="note">${material(t)!==title?esc(material(t))+"<br>":""}${t.limit||1} attempt${t.limit>1?"s":""} · ${t.code?"Code required":"No code"} · ${t.updatedAt?fmtDate(t.updatedAt):""}</p>`:""}
+    ${quality(a)}
+    <div class="row"><button data-assign="${i}" class="pri">${t?(v.closed?"Reopen":"Manage"):"Assign test"}</button>
+    ${t?`${v.closed?"":`<button class="ghost" data-copylink="${i}">Copy link</button><button class="ghost stop" data-stop="${i}">Close assignment</button>`}
+    <button class="ghost" data-new="${i}">Assign again</button><button class="ghost" data-results="${i}">Results</button>`:""}
+    ${ORDER.includes(kind)?`<button class="ghost" data-add="${i}">+ Custom test</button>`:""}</div></article>`).join("")||(assigned&&!v.q&&!v.status?(v.closed?"<p>No closed assignments yet.</p>":'<p>No active assignments. <a href="#teacher">Choose a test</a> to open one.</p>'):"<p>No tests match these filters.</p>");
    $("#cards").onclick=e=>{
      const d=e.target.closest("button")?.dataset;if(!d)return;
      if(d.assign!=null){const x=shown[d.assign];editAssignment(x,x.t)}
+     if(d.stop!=null){const x=shown[d.stop];editAssignment(x,x.t,true)}
+     if(d.new!=null){const t=shown[d.new].t;editAssignment({title:material(t),refs:t.refs,template:t})}
+     if(d.results!=null){clearJournal();journal.id=shown[d.results].t.id;location.hash="teacher/results"}
      if(d.add!=null){Object.assign(mix,shown[d.add].refs);build();$("#mix").scrollIntoView({block:"start"})}
      if(d.copylink!=null)copyAssignment(e.target,shown[d.copylink].t);
    };
@@ -2452,7 +2511,7 @@ async function dashboard(){
  for(const k of ["bq","bf","bs"])$("#"+k).oninput=()=>{Object.assign(v,{page:0,q:$("#bq").value,status:$("#bf").value,series:$("#bs").value});draw()};
  $("#prevBank").onclick=()=>{v.page--;draw();$("#kinds").scrollIntoView()};
  $("#nextBank").onclick=()=>{v.page++;draw();$("#kinds").scrollIntoView()};
- build();draw();
+ if(!assigned)build();draw();
 }
 function inviteButton(t){
  const copy=$("#copyAssigned");if(!copy)return;
@@ -2465,41 +2524,65 @@ function inviteButton(t){
 async function copyAssignment(b,t){
  try{await navigator.clipboard.writeText(linkFor(t));b.textContent="Copied ✓"}catch{window.prompt("Student link",linkFor(t))}
 }
-function editAssignment(x,existing){
+function editAssignment(x,existing,closing=false){
  const dialog=$("#assignBox"),refs=existing?existing.refs:x.refs;
  const a=refs?audit(refs):{ok:true,detail:"Teacher file"};
  const opened=existing?.status==="open",oldCount=existing?.limit||1;
  const blocked=refs&&Object.values(refs).some(id=>bi.missing[id]);
+ const currentGroup=existing?.groupLabel||"";
+ const initial=existing?.assignmentTitle||existing?.title||x.title;
+ const used=new Set(fileTests().filter(t=>t.status==="open"&&t.id!==existing?.id).map(t=>norm(t.title)));
+ let suggested=initial.slice(0,145);
+ if(!existing)for(let n=2;used.has(norm(suggested));n++)suggested=initial.slice(0,132)+" · "+n;
  const lines=refs?ORDER.concat("speaking").filter(k=>refs[k]).map(k=>`<li>${esc(source(k,refs[k]).title)}</li>`).join(""):"";
- dialog.innerHTML=`<form id="assignForm"><h2>${existing?"Manage assignment":"Assign test"}</h2><ol>${lines}</ol>${quality(a)}
- <label class="field">Assignment title<input required maxlength="145" id="atitle" value="${esc(existing?.title||x.title)}"></label>
+ dialog.innerHTML=`<form id="assignForm"><h2>${opened?"Manage assignment":existing?"Reopen assignment":"New assignment"}</h2><ol>${lines}</ol>${quality(a)}
+ <label class="field">Assignment title<input required maxlength="145" id="atitle" value="${esc(suggested)}"></label>
+ <label class="field">Group (optional, visible to students)<input id="agroup" maxlength="35" placeholder="e.g. Group A" value="${esc(currentGroup)}"></label>
  <label class="field">Access code (optional)<input id="acode" maxlength="40" autocomplete="off" value="${esc(existing?.code||"")}"></label>
- <p class="note">Every open assignment is listed for all students. Use a code to limit who can start it. Share the code separately.</p>
+ <p class="note">The group label appears before the title for everyone. Avoid personal details. Use a code to limit who can start it. Share the code separately.</p>
  <label class="field">Attempts per student<select id="acount">${[1,2,3].map(i=>`<option ${i===oldCount?"selected":""}>${i}</option>`).join("")}</select></label>
  ${existing?`<p class="note">The attempt limit includes previous submissions. Closing and reopening does not reset attempts.</p>`:""}${opened?`<label class="field">Student link<input readonly value="${esc(linkFor(existing))}"></label><button class="ghost" type="button" id="copyAssigned">Copy link</button>`:""}
  ${blocked?'<p class="issue">This test needs a missing illustration before it can be assigned.</p>':!a.ok?'<p class="issue">Questions without keys require manual marking.</p>':""}
- <p id="asave" role="status"></p><div class="row"><button class="pri" ${blocked?"disabled":""}>${opened?"Save changes":"Open for students"}</button>
+ <p id="asave" role="status"></p><div class="row"><button class="pri" ${blocked?"disabled":""}>${opened?"Save changes":existing?"Reopen":"Open for students"}</button>
  ${opened?'<button type="button" class="ghost" id="aclose">Close for students</button>':""}
  <button type="button" class="ghost" id="acancel">Cancel</button></div></form>`;
- dialog.showModal();$("#acancel").onclick=()=>dialog.close();if(opened){$("#copyAssigned").onclick=e=>copyAssignment(e.target,existing);inviteButton(existing)}
+ if(closing){
+   const pending=Store.list().filter(r=>!r.preview&&baseTestId(r.testId)===existing.id&&r.status==="in-progress").length;
+   $("#assignForm").innerHTML=`<h2>Close assignment?</h2><p><b>${esc(existing.title)}</b></p><p>Students will lose access to this link. Results stay in the journal. You can reopen it in Closed.</p><p class="issue">${pending?pending+" unfinished. ":""}Students may be unable to resume unfinished attempts.</p><p id="asave" role="status"></p><div class="row"><button type="button" id="aclose" class="pri">Close for students</button><button type="button" id="acancel" class="ghost" autofocus>Cancel</button></div>`;
+ }
+ dialog.showModal();$("#acancel").onclick=()=>dialog.close();if(opened&&!closing){$("#copyAssigned").onclick=e=>copyAssignment(e.target,existing);inviteButton(existing)}
  let busy=false;dialog.oncancel=e=>{if(busy)e.preventDefault()};
  const id=existing?.id||newId("a");
  async function publish(open){
    if(busy)return;
-   const title=$("#atitle").value.trim(),limit=+$("#acount").value;
+   const assignmentTitle=open?$("#atitle").value.trim():initial,groupLabel=open?$("#agroup").value.trim():currentGroup;
+   const title=open?[groupLabel,assignmentTitle].filter(Boolean).join(" · "):existing.title,limit=open?+$("#acount").value:oldCount;
+   if(open&&!assignmentTitle){$("#asave").textContent="Enter an assignment title.";return}
+   if(open&&used.has(norm(title))&&(!opened||title!==existing?.title)){$("#asave").textContent="This name is already open. Add a group or change the title.";return}
    if(!title){$("#asave").textContent="Enter a title.";return}
    if(open&&blocked)return;
-   if(!open&&Store.list().some(r=>!r.preview&&baseTestId(r.testId)===id&&r.status==="in-progress")&&!window.confirm("There are unfinished attempts. Closing this assignment can prevent students from resuming. Close anyway?"))return;
+   if(!open&&!closing&&Store.list().some(r=>!r.preview&&baseTestId(r.testId)===id&&r.status==="in-progress")&&!window.confirm("There are unfinished attempts. Closing this assignment can prevent students from resuming. Close anyway?"))return;
    busy=true;dialog.querySelectorAll("button").forEach(b=>b.disabled=true);$("#asave").textContent="Saving to the teacher workspace…";
-   const test={...(existing||{refs,listening:{parts:[]},reading:{parts:[]},writing:{tasks:[]}}),id,title,limit,code:$("#acode").value.trim(),updatedAt:Date.now()};
+   const base=existing||(refs?{refs,listening:{parts:[]},reading:{parts:[]},writing:{tasks:[]}}:{...x.template,snapshotOf:x.template.snapshotOf||x.template.id});
+   const test={...base,id,title,assignmentTitle,groupLabel,sourceTitle:base.sourceTitle||x.title,limit,code:open?$("#acode").value.trim():existing.code||"",updatedAt:Date.now()};
    try{
      for(let i=Math.max(oldCount,limit);i>=1;i--){
        const doc=i===1?{...test,status:open?"open":"draft"}:{id:id+"_retry_"+i,title,code:test.code,updatedAt:test.updatedAt,status:open&&i<=limit?"open":"draft",repeatOf:id,listening:{parts:[]},reading:{parts:[]},writing:{tasks:[]}};
-       await api("putTest",{test:doc},true);memTests[doc.id]=doc;
+       await api("putTest",{test:doc},true);
+       if(!teacherOk||!memTests)return;
+       memTests[doc.id]=doc;
      }
-     dialog.close();await dashboard();
+     if(!dialog.isConnected)return;
+     dialog.close();
+     if(open&&filters.kind==="assigned")Object.assign(filters,{closed:false,q:"",page:0,status:""});
+     await dashboard();
+     if(!$("#assignBox"))return;
+     if(!open){
+       $(".archive")?.insertAdjacentHTML("afterend",`<p role="status" class="tip"><strong>${esc(title)}</strong> moved to Closed. Results are still available. <button type="button" class="ghost" id="showClosed">View closed assignments</button></p>`);
+       $("#showClosed")?.addEventListener("click",()=>$("#closedTab").click());
+     }
      if(open){const d=$("#assignBox");d.innerHTML=`<h2>Assignment saved</h2><p>${esc(title)}</p><label class="field">Student link<input readonly value="${esc(linkFor(test))}"></label><div class="row"><button class="pri" id="copyAssigned">Copy link</button><button class="ghost" id="doneAssigned">Done</button></div>`;d.showModal();$("#copyAssigned").onclick=e=>copyAssignment(e.target,test);inviteButton(test);$("#doneAssigned").onclick=()=>d.close()}
-   }catch{busy=false;dialog.querySelectorAll("button").forEach(b=>b.disabled=false);$("#asave").textContent="Save not confirmed. Check the connection and retry."}
+   }catch{if(!dialog.isConnected)return;busy=false;dialog.querySelectorAll("button").forEach(b=>b.disabled=false);$("#asave").textContent="Save not confirmed. Check the connection and retry."}
  }
  $("#assignForm").onsubmit=e=>{e.preventDefault();publish(true)};if(opened)$("#aclose").onclick=()=>publish(false);
 }
@@ -2523,7 +2606,7 @@ async function reviewBank(r,ref){
      return `<tr><td>${n}</td><td>${esc(x.given||"—")}</td><td>${x.hasKey?esc(x.key):"Teacher review"}</td><td>${x.hasKey?(x.ok?"✓":"✗"):`<select id="${id}" aria-label="${k} ${n}"><option value="">Review</option><option value="1" ${mark===1?"selected":""}>Correct</option><option value="0" ${mark===0?"selected":""}>Incorrect</option></select>`}</td></tr>`
    }).join("")}</tbody></table></div>`
  }).join("");
- app.innerHTML=`<main class="tpage">${tHead()}<h1>${esc(r.first)} ${esc(r.last)}</h1><p>${esc(t.title)} · ${attemptLabel(r)} · ${esc(r.status)} · Left the page ${r.leaves?.length||0} times</p>
+ app.innerHTML=`<main class="tpage">${tHead()}<h1>${esc(r.first)} ${esc(r.last)}</h1><p>${esc(r.testTitle||t.title)} · ${attemptLabel(r)} · ${esc(r.status)} · Left the page ${r.leaves?.length||0} times</p>
  ${sections}${t.writing.tasks.map((q,i)=>`<h2>${esc(q.title)}</h2><article class="essay"><pre>${esc(r.ans.writing[i]||"")}</pre><button class="ghost" data-copyessay="${i}">Copy text</button></article>
  <label class="field">${t.speaking?"Speaking":q.title} band<select id="mark${i}">${options(g.tasks?.[i])}</select></label>`).join("")}
  <p id="marks" role="status"></p><button class="pri" id="sendMarks" disabled>Save and release result</button></main>`;
