@@ -292,7 +292,7 @@ let T;
 const TEACHER_PASSWORD = "teacher"; // only when the site has no shared storage (CLOUD_URL is empty)
 // The address of the storage script on the teacher's Google account (apps-script/Code.gs, deployed as a web app).
 // Empty: everything stays in this browser, as in the demo.
-const CLOUD_URL = "";
+const CLOUD_URL = "https://script.google.com/macros/s/AKfycbxmk3IW54WHQ4WDxBE2SwjKHPh78xklpPrJ0pSIckm4q8X0jYQEmMo-LMNl_RP7hRxW/exec";
 const QTYPES = ["mcq","tfng","ynng","match"];
 const SECS = ["listening","reading"];
 const app = document.getElementById("app");
@@ -376,8 +376,8 @@ function roundBand(x){ const f = x - Math.floor(x); return Math.floor(x) + (f < 
 let memDB = null;
 const DB_KEY = CLOUD_URL ? "emf_db_c" : "emf_db";
 const Store = {
-  _db(){ try { const v = JSON.parse(localStorage.getItem(DB_KEY)); if (v) return v; } catch {} return memDB || (memDB = {}); },
-  _save(db){ memDB = db; try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {} },
+  _db(){ if(CLOUD_URL && teacherPw)return memDB || {}; try { const v = JSON.parse(localStorage.getItem(DB_KEY)); if (v) return v; } catch {} return memDB || (memDB = {}); },
+  _save(db){ memDB = db; if(CLOUD_URL && teacherPw)return; try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {} },
   list(){ return Object.values(this._db()).filter(r => !r.sample).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)); },
   get(id){ return this._db()[id]; },
   put(rec){ rec.savedAt = now(); this.keep(rec); if (CLOUD_URL && !rec.preview && !rec.practice) Cloud.pushAttempt(rec); },
@@ -774,7 +774,7 @@ async function home(preselected = ""){
     catch {
       app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo" id="logo">English <i>MF</i></div>
         <p class="err">${NET}</p><div class="row"><button class="pri" id="again">Try again</button></div></div></div></div>`;
-      $("#again").addEventListener("click", home); teacherDoor(); return;
+      $("#again").addEventListener("click", ()=>home()); teacherDoor(); return;
     }
   } else open = Tests.list().filter(t => t.status === "open");
   if (location.hash!==hash) return;
@@ -828,17 +828,17 @@ async function cloudStart(first, last, t){
   wait("Checking…");
   try {
     const mine = await Cloud.mine(first, last), here = mine.find(r => r.testId === t.id);
-    if (here && here.status !== "in-progress") return taken(first, [here]);
+    if (here && here.status !== "in-progress") {Store.keep(here);taken(first, [here]);if(here.status==="submitted" && here.device)Cloud.pushAttempt(here);return;}
     let j;
     try { j = await api("getTest", {id: t.id, code: $("#code").value, first, last}); }
     catch (e) { return fail(e.code === "code" ? "The access code is not right. Please ask your teacher for it." : e.code === "closed" ? "This test is closed now. Please ask your teacher." : NET); }
     Open.put(j.test); wait("Loading the recordings…");
-    if (here) { await useTest(j.test); delete here.testTitle; S = here; Store.keep(here); Cur.set(here.id); return resume(); }
+    if (here) { here.device=localStorage.getItem("emf_device"); await useTest(j.test); delete here.testTitle; S = here; Store.keep(here); Cur.set(here.id); return resume(); }
     await startAttempt(j.test, first, last, false, $("#code").value);
   } catch { fail(NET); }
 }
 function submissionInfo(r){
-  if(CLOUD_URL)return '<p>Keep this page open until syncing is complete.</p>';
+  if(CLOUD_URL)return r.device ? '<p id="delivery" role="status">Keep this page open while your answers are being sent.</p>' : '<p>Your answers have reached your teacher’s workspace.</p>';
   return '<p>If your teacher uses another device, download your answers and send the file to your teacher privately. They can share your score after review.</p><button class="ghost" data-submission="'+esc(r.id)+'">Download answers</button>';
 }
 app.addEventListener("click",event=>{
@@ -1165,7 +1165,7 @@ function endSection(timeUp){
     }
     S.section = "done"; S.status = "submitted"; S.submittedAt = now(); save(); Cur.set(null); stopProtect();
     app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
-      <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}${CLOUD_URL?"Your answers are being saved to your teacher’s workspace.":"Your answers are saved in this browser."}</p>
+      <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}${CLOUD_URL?"Your test is finished.":"Your answers are saved in this browser."}</p>
       ${submissionInfo(S)}
       <p>Only your teacher can release your score. To check for a released result, enter the same name and choose this test.</p>
       <div class="row"><a class="btnlike pri" href="#">Start page</a></div></div></div></div>`;
@@ -1199,12 +1199,13 @@ function stopProtect(){ if (!protecting) return; protecting = false; ["copy","cu
 let memTests = null;
 const Tests = {
   _all(){
+    if(CLOUD_URL)return memTests||{};
     let v = null; try { v = JSON.parse(localStorage.getItem(TESTS_KEY)); } catch {}
     if (!v) v = memTests;
     if (!v) v = {};
     return v;
   },
-  _save(v){ memTests = v; try { localStorage.setItem(TESTS_KEY, JSON.stringify(v)); return true; } catch { return !!CLOUD_URL; } },
+  _save(v){ memTests = v; if(CLOUD_URL)return true; try { localStorage.setItem(TESTS_KEY, JSON.stringify(v)); return true; } catch { return !!CLOUD_URL; } },
   list(){ return Object.values(this._all()).filter(t => t.id !== "demo-1").sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
   get(id){ return this._all()[id]; },
   put(t){ const v = this._all(); t.updatedAt = now(); delete t.forStudent; v[t.id] = t; const ok = this._save(v); if (CLOUD_URL) Cloud.pushTest(t.id); return ok; },
@@ -1282,7 +1283,8 @@ const Cloud = {
   pushAttempt(rec){
     const sig = rec.status + "|" + rec.section;
     Sync.add("a:" + rec.id, async () => { const r = Store.get(rec.id); if (!r || r.preview) return;
-      const s2 = r.status + "|" + r.section; try { await api("putAttempt", {attempt: r}, teacherOk && r.status==="checked"); } catch (e) { if (e.code !== "taken") throw e; } this.sent[r.id] = s2; }, this.sent[rec.id] === sig ? 15000 : 0);
+      const s2 = r.status + "|" + r.section; try { await api("putAttempt", {attempt: r}, teacherOk && r.status==="checked"); } catch (e) { if(e.code==="taken"){if($("#delivery"))$("#delivery").textContent="Another attempt already exists. Contact your teacher.";return;} throw e; } this.sent[r.id] = s2;
+      if(s2.startsWith("submitted|") && $("#delivery"))$("#delivery").textContent="Your answers have reached your teacher’s workspace. You can close this page."; }, this.sent[rec.id] === sig ? 15000 : 0);
   },
   async media(id){
     const chunks = []; let parts = 1, mime = "";
@@ -1469,6 +1471,7 @@ function hasTeacherSession(){
   return !!saved && saved===(CLOUD_URL?"1":localTeacherSession());
 }
 function lockTeacher(){
+  if(CLOUD_URL){memDB=null;memTests=null;}
   teacherOk=false; teacherPw="";
   sessionValue("emf_t",null); sessionValue("emf_pw",null);
 }
@@ -2163,7 +2166,7 @@ function readingTestFor(test, status){
     listening:{audio:[], audioNames:[], reviewSeconds:120, parts:[]},
     reading:structuredClone(test.reading), writing:{seconds:3600, tasks:[]}};
 }
-window.EMF = {Tests, Store, Media, Sync, Cloud, Open}; // for automated checks
+
 function installed(){try{return localStorage.getItem("emf_cam7_installed")}catch{return false}}
 async function boot(){
   if(!CLOUD_URL && !Tests.get("cam7-academic-1") && !installed()){
