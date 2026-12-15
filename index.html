@@ -279,7 +279,59 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .wr .pane{overflow-wrap:anywhere}
 @media(max-width:600px){.secbar{flex-wrap:wrap}.secbar .audio{flex-wrap:wrap}.wr .pane{min-width:0}.nav .qs .qb[data-t]{flex-shrink:0}}
 </style>
-</head>
+<style>
+.portal{max-width:1060px;padding:0 32px 48px;margin:auto;--accent:light-dark(#114edb,#9dbfff);--mist:light-dark(#f1f6ff,#17263f)}
+.portal a{text-decoration:none}
+.portal .mast,.portal .rails,.portal .titleline,.portal .switchrow{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.portal .mast{padding:22px 0;border-bottom:1px solid var(--line);margin-bottom:38px}
+.portal .logo{font-size:27px;color:var(--ink);white-space:nowrap}
+.portal .rails a{color:var(--ink);font-size:15px;font-weight:600;padding:9px 2px}
+.portal .rails a:last-child{border:1px solid var(--line);padding:9px 15px;border-radius:10px}
+.portal a:hover,.portal .rails a:hover{color:var(--accent)}
+.portal h1{letter-spacing:-.038em;font-size:clamp(32px,4.5vw,46px);margin:0 0 24px}
+.portal h2{font-size:24px;letter-spacing:-.02em}
+.portal p{margin:6px 0;color:var(--mut)}
+.portal .eyeline{color:var(--accent);font-size:12px;letter-spacing:.13em;text-transform:uppercase;font-weight:800;margin-bottom:10px}
+.portal .assigned-panel{background:var(--mist);border:1px solid light-dark(#d2e2ff,#284469);padding:25px 28px;border-radius:20px;display:flex;gap:20px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.portal .assigned-panel h2{margin:0 0 4px}
+.portal .assigned-panel p{margin:0}
+.portal .btnlike.pri{background:#154ed7;color:white;padding:12px 20px}
+.portal .btnlike.pri:hover{background:#123aa0;color:white}
+.portal .practice-block{margin:34px 0 16px}
+.portal .practice-block h2{margin-bottom:4px}
+.portal .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.portal .tile{border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;color:var(--ink);transition:border-color .15s,background .15s}
+.portal .tile:hover,.portal .entry:hover{border-color:var(--accent);background:var(--mist)}
+.portal .tile b{font-size:18px;line-height:1.3;margin:16px 0 5px}
+.portal .tile svg{width:26px;height:26px;stroke:var(--accent);stroke-width:1.7;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.portal .tile .titleline{color:var(--accent);font-size:20px}
+.portal .entry{border:1px solid var(--line);border-radius:14px;padding:18px 22px;margin:12px 0;color:var(--ink);display:block;overflow-wrap:anywhere}
+.portal .entry strong{font-size:18px}
+.portal .entry .action{color:var(--accent);font-weight:700}
+.portal .soloFilters{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:14px;margin:22px 0 15px}
+.portal .soloFilters label{display:grid;gap:5px;font-weight:600;font-size:14px}
+.portal input,.portal select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.portal .soloFilters input{font-size:16px}
+.portal .soloGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.portal .soloGrid article{color:#17283f;align-items:flex-start}
+.portal .soloGrid article h2{font-size:19px;line-height:1.3}
+.portal .soloGrid article .note{color:#425667}
+.portal .soloGrid .action{margin-top:auto;font-weight:700;color:#103fae}
+.portal .backlink{display:inline-block;margin-bottom:20px;font-weight:600}
+.portal .history{margin-top:22px}
+.portal .history article{padding:16px 0;border-top:1px solid var(--line)}
+.portal .history pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}
+.portal .switchrow{justify-content:center;margin:24px 0}
+.portal .resultsBox{max-width:540px}
+.portal .rails a:focus-visible,.portal a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.library-card.isready,.library-card.isincomplete{color:#17283f}
+.library-card.isready .note,.library-card.isincomplete .note{color:#425667}
+.library-card:is(.isready,.isincomplete) .ghost{color:#17283f;background:white;border:1px solid #b1c4d3}
+.hub .tip{padding:14px 18px;background:var(--soft);border-radius:12px}
+@media(max-width:860px){.portal .tiles{grid-template-columns:repeat(2,1fr)}.portal .tile:first-child{grid-column:1/-1}.portal .tile{padding:14px}.portal .tile b{margin-top:6px}.portal .soloFilters{grid-template-columns:1fr 1fr}.portal .soloFilters label:first-child{grid-column:1/-1}}
+@media(max-width:610px){.portal{padding:0 16px 36px}.portal .mast{margin-bottom:24px;padding:14px 0;gap:8px}.portal .rails{gap:10px}.portal .rails a{font-size:13px}.portal .rails a:last-child{padding:8px}.portal .logo{font-size:21px}.portal .assigned-panel{padding:17px;gap:14px}.portal h2{font-size:21px}.portal h1{margin-bottom:18px}.portal .assigned-panel a{width:100%}.portal .practice-block{margin:24px 0 14px}.portal .soloGrid{grid-template-columns:1fr}.portal .soloFilters{gap:10px}.portal .tile .note{font-size:13px}.portal .tile b{font-size:16px}.portal .tile svg{width:22px;height:22px}.portal .tiles{gap:9px}.portal .entry{padding:15px}}
+
+</style><style>@media(min-width:360px) and (max-width:610px){.portal .mast{gap:4px}.portal .rails{gap:8px}.portal .rails a{font-size:12px}.portal .logo{font-size:19px}.portal .rails a:last-child{padding:8px 6px}}</style></head>
 <body>
 <div id="app"><p style="padding:20px">English MF is loading…</p></div>
 <div id="modal" class="modal hidden" role="dialog" aria-modal="true"><div class="in" id="modalIn"></div></div>
@@ -424,6 +476,7 @@ function save(){
   if (!S || (S.practice && S.preview)) return;
   if(S.section==="writing") S.taskIndex=wTask;
   if(S.section==="reading"||S.section==="listening") { S.question=curQ; S.pane=showPane; }
+  if(S.solo){saveSolo();return}
   Store.put(S);
 }
 addEventListener("pagehide",()=>{if(S?.status==="in-progress")save()});
@@ -500,7 +553,7 @@ async function useTest(t){
 
 /* ---------- routing ---------- */
 async function route(){
-  if(S?.status==="in-progress" && !S.preview && !S.practice) {
+  if(S?.solo) { if(S.status==="in-progress")save(); }else if(S?.status==="in-progress" && !S.preview && !S.practice) {
     if (S.started[S.section]) { S.leaves.push({t:now(),s:S.section}); S.leftNotice=true; }
     save();
     if(location.hash) history.replaceState(null,"",location.pathname+location.search);
@@ -527,7 +580,12 @@ async function route(){
   const id = Cur.get(), rec = id && Store.get(id), t = rec && (rec.preview || !CLOUD_URL ? Tests.get(rec.testId) : Open.get(rec.testId));
   if (rec && rec.status === "in-progress" && t && !rec.preview && h) { history.replaceState(null,"",location.pathname+location.search); }
   if (rec && rec.status === "in-progress" && t) { if (CLOUD_URL) loading("Loading the test…"); try{await useTest(t)}catch{loading("Could not load your sections. Reload to retry.");return} S = rec; return resume(); }
+  if(h==="assignments")return assignmentList();
+  if(h==="results")return checkResults();
+  if(h.startsWith("train/"))return train(h.slice(6));
+  if(h.startsWith("solo/"))return soloPage(h.slice(5));
   if(h.startsWith("assigned/"))return home(h.slice(9));
+  if(/^practice\/(listening|writing|speaking)$/.test(h))return train(h.split("/")[1]);
   if (h==="practice" || h.startsWith("practice/")) return window.practice.open(app,h);
   // students have one page: the start of the test. Old links (library, practice, results) lead there too.
   if (h) history.replaceState(null, "", location.pathname + location.search);
@@ -776,7 +834,7 @@ function readingResults(rec, manage = false, timeUp = false){
   const g=rec.readingGrade;
   const actions=rec.preview ? `<a class="btnlike pri" id="back-reading-editor" href="#reading-edit/${esc(rec.testId)}">Back to editor</a>`
     : manage ? '<a class="btnlike pri" href="#teacher/results">All student results</a>'
-    : '<a class="btnlike pri" href="#">Start page</a>';
+    : '<a class="btnlike pri" href="#home">Start page</a>';
   app.innerHTML=`<main class="reading-library">${libraryHeader(manage)}
     <section class="library-intro"><div><h1>${rec.preview?"Reading preview result":"Reading result"}</h1>
       <p>${esc(rec.testTitle)}${rec.first?` · ${esc(rec.first)} ${esc(rec.last)}`:""}</p><p>${readingSummary(g)}
@@ -807,33 +865,34 @@ function returnReadingEditor(id){
 /* ---------- home ---------- */
 function loading(msg){ app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo">English <i>MF</i></div><p class="sub">${esc(msg)}</p></div></div></div>`; }
 async function home(preselected = ""){
+  if(!preselected)return landing();
   S = null;
   const hash = location.hash;
   let open;
   if (CLOUD_URL) {
-    loading("Loading…");
+    portalPage(portalBack+"<p>Loading assignment…</p>");
     try { open = (await api("openTests")).tests.filter(x => x.id !== "demo-1").map(x => ({id: x.id, title: x.title, code: x.hasCode ? "*" : ""})); }
     catch {
+      if(hash!==location.hash)return;
       app.innerHTML = `<div class="home"><div class="hero"><div class="box"><div class="logo" id="logo">English <i>MF</i></div>
         <p class="err">${NET}</p><div class="row"><button class="pri" id="again">Try again</button></div></div></div></div>`;
-      $("#again").addEventListener("click", ()=>home(preselected)); teacherDoor(); return;
+      $("#again").addEventListener("click", ()=>home(preselected)); $(".home .box").insertAdjacentHTML("beforeend",'<p><a href="#">Home</a></p>'); return;
     }
   } else open = Tests.list().filter(t => t.status === "open");
   if (location.hash!==hash) return;
   const published=open;
   open=open.filter(t=>!t.id.includes("_retry_")&&(!preselected||t.id===preselected));
   for(const t of open)t.retries=published.filter(x=>x.id.startsWith(t.id+"_retry_")).sort((a,b)=>a.id.localeCompare(b.id));
-  if(preselected&&!open.length){loading("This assignment is closed or unavailable. Please ask your teacher.");return}
+  if(preselected&&!open.length)return portalPage(portalBack+"<h1>Assignment unavailable</h1><p>Ask your teacher whether this test is still open.</p><a href='#assignments'>View open assignments</a>");
   app.innerHTML = `<div class="home"><div class="hero"><div class="box">
     <div class="logo" id="logo">English <i>MF</i></div>
-    <p class="sub">IELTS Academic mock test</p>
+    <p class="sub">Teacher assignment</p><p class="note">Your answers will be sent to your teacher.</p>
     ${open.length ? `<form id="f" novalidate>${nameFields()}
       ${open.length > 1 ? `<div class="field"><label for="tt">Choose a test</label><select id="tt">${open.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")}</select></div>` : `<p class="note">Test: ${esc(open[0].title)}</p>`}
       <div class="field hidden" id="codef"><label for="code">Access code</label><input id="code" type="text" autocomplete="off" autocapitalize="off"></div>
       <p class="err" id="err"></p>
       <button class="pri" style="width:100%">Start the test</button>
-    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div></div></div></div>`;
-  teacherDoor();
+    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div><p><a href="#assignments">← All assignments</a> · <a href="#">Home</a></p></div></div></div>`;
   if (!open.length) return;
   const chosen = () => open.length > 1 ? open.find(x => x.id === $("#tt").value) : open[0];
   const showCode = () => $("#codef").classList.toggle("hidden", !String(chosen()?.code || "").trim());
@@ -856,23 +915,20 @@ async function home(preselected = ""){
   });
 }
 // the teacher's room opens with three quick clicks on the name of the site, or at the address ending in #teacher
-function teacherDoor(){
-  let clicks = 0, clickT = 0;
-  $("#logo")?.addEventListener("click", () => { clicks = now() - clickT < 600 ? clicks + 1 : 1; clickT = now(); if (clicks >= 3) location.hash = "teacher"; });
-}
 // one attempt only: show where this test stands instead of starting again
 function taken(first, mine){
   $("#f").classList.add("hidden");
   $("#out").innerHTML = `<p>${esc(first)}, you have already taken this test.</p>${mine.filter(r => r.status !== "in-progress").map(resultHtml).join("")}
     <div class="row"><button class="ghost" id="back">Back</button></div>`;
-  $("#back").addEventListener("click", () => home());
+  $("#back").addEventListener("click", () => {location.hash="assignments"});
 }
 async function cloudStart(first, last, t){
-  const btn = $("#f button.pri"), err = $("#err"), wait = m => { btn.disabled = true; btn.textContent = m; err.textContent = ""; };
+  const formAtStart=$("#f"),btn = $("#f button.pri"), err = $("#err"), wait = m => { btn.disabled = true; btn.textContent = m; err.textContent = ""; };
   const fail = m => { err.textContent = m; btn.disabled = false; btn.textContent = "Start the test"; };
   wait("Checking…");
   try {
     const mine = await Cloud.mine(first, last), options=[t,...(t.retries||[])];
+    if(!formAtStart.isConnected)return;
     const matches=options.map(x=>mine.find(r=>r.testId===x.id)).filter(Boolean);
     let here=matches.find(x=>x.status==="in-progress")||matches.at(-1);
     if(here)t=options.find(x=>x.id===here.testId);
@@ -886,6 +942,7 @@ async function cloudStart(first, last, t){
     let j;
     try { j = await api("getTest", {id: t.id, code: $("#code").value, first, last}); }
     catch (e) { return fail(e.code === "code" ? "The access code is not right. Please ask your teacher for it." : e.code === "closed" ? "This test is closed now. Please ask your teacher." : NET); }
+    if(!formAtStart.isConnected)return;
     Open.put(j.test); wait("Loading the recordings…");
     if (here) { here.device=localStorage.getItem("emf_device"); await useTest(j.test); delete here.testTitle; S = here; Store.keep(here); Cur.set(here.id); return resume(); }
     await startAttempt(j.test, first, last, false, $("#code").value);
@@ -948,8 +1005,8 @@ const INFO = {
 function intro(){
   const name = S.section, [title, list, btn] = T.speaking?["Speaking",["Speak live with your teacher. This activity does not record sound.","You have 14 minutes. Your notes will be submitted."],"Start Speaking"]:INFO[name];
   app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}
-    <div class="center"><div class="card">${S.practice ? `<p class="ptitle">${esc(T.title)}</p>` : `<p class="ptitle">${sectionsOf().length>1?`Section ${sectionsOf().indexOf(name)+1} of ${sectionsOf().length}`:esc(T.title||"")}</p>`}<h1>${title}</h1>
-    <ul>${list.map(x=>`<li>${x.replace(/\b60 minutes/, `${Math.round(T[name].seconds/60)} minutes`).replace(/\b2 minutes/, `${Math.round(T.listening.reviewSeconds/60)} minutes`)}</li>`).join("")}${S.practice ? "<li>Your progress is saved in this browser.</li>" : "<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li>"}</ul>
+    <div class="center"><div class="card">${S.solo?`<p class="ptitle">${esc(S.testTitle)} · Practice</p>`:S.practice ? `<p class="ptitle">${esc(T.title)}</p>` : `<p class="ptitle">${sectionsOf().length>1?`Section ${sectionsOf().indexOf(name)+1} of ${sectionsOf().length}`:esc(T.title||"")}</p>`}<h1>${title}</h1>
+    <ul>${list.map(x=>`<li>${x.replace(/\b60 minutes/, `${Math.round(T[name].seconds/60)} minutes`).replace(/\b2 minutes/, `${Math.round(T.listening.reviewSeconds/60)} minutes`)}</li>`).join("")}${S.solo?"<li>Only your browser saves this practice. It does not count as a teacher assignment.</li>":S.practice ? "<li>Your progress is saved in this browser.</li>" : "<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li>"}</ul>
     <div class="row"><button class="pri" id="go">${btn}</button></div></div></div></div>`;
   if(name==="listening")updateAudioReady(false);
   $("#go").addEventListener("click", () => {
@@ -989,6 +1046,10 @@ function leaveNow(){
 }
 function exitExam(){
   if (!S) return home();
+  if(S.solo){
+    modal('<h2>Leave practice?</h2><p>Your answers are saved in this browser. Any active timer keeps running.</p><div class="row"><button class="pri" id="mYes">Leave practice</button><button id="mNo">Stay</button></div>');
+    $("#mYes").onclick=()=>{save();location.hash="train/"+S.testId.split("-")[0]};$("#mNo").onclick=closeModal;return;
+  }
   if (S.practice && S.preview) return returnReadingEditor(S.testId);
   if (S.preview) {
     const tid = S.testId;
@@ -1218,12 +1279,15 @@ function endSection(timeUp){
       $("#hm").addEventListener("click", () => { location.hash = "edit/" + tid; });
       return;
     }
+    if(S.solo){
+      S.section="done";S.status="done";S.submittedAt=now();save();stopProtect();const done=S;S=null;return soloReview(done);
+    }
     S.section = "done"; S.status = "submitted"; S.submittedAt = now(); save(); Cur.set(null); stopProtect();
     app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
-      <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}${CLOUD_URL?"Your test is finished.":"Your answers are saved in this browser."}</p>
+      <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The timer has ended. ":""}${CLOUD_URL?"Your test is finished.":"Your answers are saved in this browser."}</p>
       ${submissionInfo(S)}
-      <p>Only your teacher can release your score. To check for a released result, enter the same name and choose this test.</p>
-      <div class="row"><a class="btnlike pri" href="#">Start page</a></div></div></div></div>`;
+      <p>Only your teacher can release your score. Use <a href="#results">My results</a> to check for a released score.</p>
+      <div class="row"><a class="btnlike pri" href="#home">Start page</a></div></div></div></div>`;
   }
 }
 function modal(html){ $("#modalIn").innerHTML = html; $("#modal").classList.remove("hidden"); $("#modalIn button")?.focus(); }
@@ -1485,10 +1549,13 @@ function problems(t){
 
 /* ---------- starting an attempt ---------- */
 async function startAttempt(t, first, last, preview, code=""){
+  const hash=location.hash;
   await useTest(t);
+  if(location.hash!==hash)return;
   curQ=null; wTask=0; showPane="p";
   S = {id:newId("s"), first, last, testId:t.id, startedAt:now(), status:"in-progress",
        section:ORDER.find(hasSection) || "reading", started:{}, ends:{}, ans:{listening:{},reading:{},writing:{0:"",1:""}}, flags:{}, leaves:[], part:{}};
+  if(t.solo){S.solo=true;S.testTitle=t.title;save();intro();return}
   if (preview) S.preview = true;
   if(CLOUD_URL && !preview){
     S.device=localStorage.getItem("emf_device");
@@ -2310,7 +2377,7 @@ async function dashboard(){
  const v=filters,kinds={full:"Full tests",...labels,assigned:"Assignments"};
  app.innerHTML=`<main class="reading-library hub">${libraryHeader(true)}
  <div class="row"><h1>Assign tests</h1><span class="sp"></span><a class="btnlike ghost" href="#teacher/files">Edit library</a><a class="btnlike ghost" href="#edit/new">New test</a></div>
- <nav id="kinds" aria-label="Test type">${Object.entries(kinds).map(([k,label])=>`<button class="${v.kind===k?"pri":"ghost"}" aria-pressed="${v.kind===k}" data-kind="${k}">${label} · ${k==="assigned"?fileTests().length:rows.filter(x=>x.kind===k).length}</button>`).join("")}</nav>
+ <p class="tip">Choose a full test or a single skill. Select <b>Assign test</b> → <b>Open for students</b>, then copy the link. Use <b>Assignments</b> to manage open tests.</p><nav id="kinds" aria-label="Test type">${Object.entries(kinds).map(([k,label])=>`<button class="${v.kind===k?"pri":"ghost"}" aria-pressed="${v.kind===k}" data-kind="${k}">${label} · ${k==="assigned"?fileTests().length:rows.filter(x=>x.kind===k).length}</button>`).join("")}</nav>
  <div id="mix"></div>
  <div class="banktools"><label>Search<input type="search" id="bq" placeholder="Book, test or topic" value="${esc(v.q)}"></label>
  <label>Readiness<select id="bf"><option value="">All tests</option><option value="ready">Ready only</option><option value="issues">Incomplete only</option><option value="open">Open to students</option></select></label>
@@ -2448,6 +2515,143 @@ async function reviewBank(r,ref){
    const b=e.target;b.disabled=true;b.textContent="Saving…";
    try{await api("putAttempt",{attempt:graded},true);Store.keep(graded);b.textContent="Result released"}
    catch{b.disabled=false;b.textContent="Save failed · retry"}
+ };
+}
+
+
+
+const portalHeader=()=>`<header class="mast"><a class="logo" href="#">English <i>MF</i></a><nav class="rails" aria-label="Account"><a href="#results">My results</a><a href="#teacher">Teacher workspace</a></nav></header>`;
+function portalPage(body){app.innerHTML=`<main class="portal">${portalHeader()}${body}</main>`}
+const portalBack='<a class="backlink" href="#">← Home</a>';
+const tileData=[
+ ["full","Full mock test","Listening, Reading & Writing","M7 5H4v16h16V5h-3 M8 3h8v4H8z M8 12h8 M8 16h5"],
+ ["listening","Listening","Audio & questions","M3 14v-2a9 9 0 0 1 18 0v2 M3 13h4v7H5a2 2 0 0 1-2-2z M21 13h-4v7h2a2 2 0 0 0 2-2z"],
+ ["reading","Reading","Texts & questions","M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"],
+ ["writing","Writing","Task 1 & Task 2","M15 5l4 4M4 16 17 3a2.8 2.8 0 0 1 4 4L8 20l-5 1zM13 21h8"],
+ ["speaking","Speaking","Speaking prompts","M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4M9 22h6"]
+];
+function soloRead(id){try{return JSON.parse(localStorage.getItem("mf.solo."+id)||"null")}catch{return null}}
+function saveSolo(){
+ try{localStorage.setItem("mf.solo."+S.testId,JSON.stringify(S));localStorage.setItem("mf.lastSolo",S.testId)}
+ catch{if(!$("#soloWarn")){const msg=document.createElement("div");msg.id="soloWarn";msg.setAttribute("role","alert");msg.textContent="Browser storage is unavailable. Keep this tab open.";app.prepend(msg)}}
+}
+function landing(){
+ S=null;
+ let last;try{last=soloRead(localStorage.getItem("mf.lastSolo"))}catch{}
+ portalPage(`<div class="eyeline">IELTS preparation</div><h1>Choose your test</h1>
+ <section class="assigned-panel"><div><h2>Teacher assignments</h2><p>Choose a test your teacher has opened. Your answers go to your teacher.</p></div><a href="#assignments" class="btnlike pri">View assignments →</a></section>
+ <section class="practice-block"><h2>Practice on your own</h2><p>Choose a full test or one skill. Your work stays in this browser.</p></section>
+ <nav class="tiles" aria-label="Independent practice">${tileData.map(([k,label,desc,path])=>`<a class="tile" href="#train/${k}"><span class="titleline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg><span aria-hidden="true">↗</span></span><b>${label}</b><span class="note">${desc}</span></a>`).join("")}</nav>
+ ${last?.solo?`<a class="entry" href="#solo/${esc(last.testId)}"><div class="titleline"><strong>${esc(last.testTitle)}</strong><span class="action">${last.status==="in-progress"?"Continue practice":"Review practice"} →</span></div></a>`:""}`);
+}
+async function assignmentList(){
+ const hash=location.hash;
+ portalPage(portalBack+`<h1>Teacher assignments</h1><p>Only tests opened by your teacher appear here. Use your own name when starting a test.</p><div id="assignedRows" role="status"><p>Loading assignments…</p></div><a class="entry" href="#train/full">Want to practise independently? <span class="action">Browse full tests →</span></a>`);
+ try{
+ const all=(await api("openTests")).tests.filter(x=>x.id!=="demo-1"&&!x.id.includes("_retry_"));
+ if(hash!==location.hash)return;
+ $("#assignedRows").innerHTML=`<p class="eyeline">${all.length} open ${all.length===1?"assignment":"assignments"}</p>`+ (all.map(x=>`<a class="entry" href="#assigned/${encodeURIComponent(x.id)}"><div class="titleline"><strong>${esc(x.title)}</strong><span class="action">Open →</span></div>${x.hasCode?"<p>Access code required</p>":""}</a>`).join("")||"<p>Your teacher has not opened any tests yet.</p>");
+ }catch{if(location.hash===hash){$("#assignedRows").innerHTML='<p>Assignments are unavailable. Check your connection.</p><button id="retryList">Try again</button>';$("#retryList").onclick=assignmentList}}
+}
+function checkResults(){
+ portalPage(portalBack+`<div class="resultsBox"><h1>My results</h1><p>Use the same browser and name you used for your teacher’s assignments. Checking results does not start a test.</p><form id="findResults">${nameFields()}<button class="pri">Check results</button></form></div><section class="history" id="mine" aria-live="polite"></section>`);
+ $("#findResults").onsubmit=async e=>{
+   e.preventDefault();const f=$("#fn").value.trim(),l=$("#ln").value.trim(),box=$("#mine"),b=e.target.querySelector("button");
+   if(!f||!l)return;
+   b.disabled=true;box.textContent="Checking…";
+   try{
+     const found=await Cloud.mine(f,l);
+     if(!box.isConnected)return;
+     rememberName(f,l);
+     box.innerHTML=found.map(r=>`<article><p class="note">${fmtDate(r.startedAt)}</p>${r.status==="in-progress"?`<h3>${esc(r.testTitle||"Assignment")}</h3><a href="#assigned/${encodeURIComponent(r.testId.split("_retry_")[0])}">Continue assignment →</a>`:resultHtml(r)}</article>`).join("")||"<p>No assignments found for this name in this browser.</p>";
+     for(const r of found)if(r.device&&r.status==="submitted")Cloud.pushAttempt(r);
+   }catch{box.textContent=NET}finally{b.disabled=false}
+ };
+}
+const trainViews={};
+function practiceAudit(x){
+ const issues=[];
+ for(const [k,id] of Object.entries(x.refs)){
+  const r=source(k,id);
+  if(bi.missing[id])issues.push("Missing illustration");
+  if(k==="listening"&&!bi.complete.includes(+id))issues.push("Listening key unavailable");
+  if(k==="reading"&&r.marked<r.questions)issues.push("Reading key incomplete");
+  if((k==="reading"||k==="listening")&&!/basic/i.test(r.series)&&(k==="reading"?r.questions:bi.lengths[id])!==40)issues.push("Nonstandard question count");
+ }
+ return issues;
+}
+function soloKey(x){return x.kind+"-"+(x.kind==="full"?x.refs.reading:x.id)}
+async function train(k){
+ const tab=tileData.find(t=>t[0]===k);if(!tab)return landing();
+ const h=location.hash;
+ portalPage(portalBack+'<h1>'+esc(tab[1])+'</h1><div id="trainBody">Loading the library…</div>');
+ try{await bankInit()}catch{if(h===location.hash)$("#trainBody").textContent="Library unavailable. Reload to try again.";return}
+ if(h!==location.hash)return;
+ const v=trainViews[k]??={q:"",series:"",status:"ready",page:0};
+ const items=rows.filter(x=>x.kind===k).map(x=>({...x,issues:practiceAudit(x)}));
+ $("#trainBody").innerHTML=`<p>${k==="full"?"Listening → Reading → Writing. Complete all three sections in order. ":""}Independent practice stays in this browser. <a href="#assignments">Looking for your teacher’s test?</a></p>
+ <div class="soloFilters"><label>Search<input type="search" id="tqSearch" value="${esc(v.q)}" placeholder="e.g. Cambridge 7 Test 2"></label>
+ <label>Series<select id="seriesPick"><option value="">All series</option>${[...new Map(items.map(x=>[x.series,x.label]))].map(([id,l])=>`<option value="${esc(id)}">${esc(l)}</option>`).join("")}</select></label>
+ <label>Show<select id="readyPick"><option value="ready">Ready only</option><option value="all">All tests</option><option value="issues">Incomplete only</option></select></label></div>
+ <div class="titleline"><span class="note" id="trainCount" role="status"></span><button class="ghost mini" id="allTrain">Show all ${items.length}</button></div>
+ <div class="soloGrid"></div><div class="switchrow"><button id="tprev">Previous</button><span id="tpages"></span><button id="tnext">Next</button></div>`;
+ $("#seriesPick").value=v.series;$("#readyPick").value=v.status;
+ const normText=s=>s.toLowerCase().replace(/\b0+(\d)/g,"$1");
+ function draw(){
+   const terms=normText(v.q).trim().split(/\s+/);
+   const list=items.filter(x=>{
+     const s=normText(x.title+" "+x.label);
+     return (!v.series||x.series===v.series)&&(v.status==="all"||!!x.issues.length===(v.status==="issues"))&&terms.every(q=>/^\d+$/.test(q)?s.split(/\D+/).includes(q):s.includes(q));
+   });
+   const pages=Math.max(1,Math.ceil(list.length/10));v.page=Math.min(v.page,pages-1);
+   $("#trainCount").textContent=list.length+" of "+items.length+" tests";
+   $("#tprev").disabled=!v.page;$("#tnext").disabled=v.page+1===pages;$("#tpages").textContent=(v.page+1)+" / "+pages;
+   $(".soloGrid").innerHTML=list.slice(v.page*10,v.page*10+10).map(x=>{
+     const timed=k==="full"||k==="reading",saved=timed&&soloRead(soloKey(x)),bad=x.issues.length;
+     return `<article class="library-card ${bad?"isincomplete":"isready"}"><strong class="quality">${bad?"Incomplete":"Ready"}</strong><h2>${esc(x.title)}</h2>
+     <span class="note">${bad?esc(x.issues.join(" · ")):k==="full"?"Listening · Reading · Writing":k==="reading"?x.questions+" questions · "+x.minutes+" min":esc(x.label)}</span>
+     ${x.issues.includes("Missing illustration")?'<span class="issue">Unavailable until the picture is restored</span>':`<a class="action" href="#${timed?"solo/"+soloKey(x):"practice/"+k+"/"+x.id}">${saved?saved.status==="in-progress"?"Continue":"Review answers":"Open practice"} →</a>`}</article>`
+   }).join("")||"<p>No matches. Try another search or select Show all.</p>";
+ }
+ for(const id of ["tqSearch","seriesPick","readyPick"])$("#"+id).oninput=()=>{Object.assign(v,{q:$("#tqSearch").value,series:$("#seriesPick").value,status:$("#readyPick").value,page:0});draw()};
+ $("#allTrain").onclick=()=>{Object.assign(v,{status:"all",series:"",q:"",page:0});train(k)};
+ $("#tprev").onclick=()=>{v.page--;draw();scrollTo(0,0)};$("#tnext").onclick=()=>{v.page++;draw();scrollTo(0,0)};draw();
+}
+
+
+
+async function soloPage(id){
+ const hash=location.hash;
+ portalPage(portalBack+"<p>Loading practice…</p>");
+ try{
+   await bankInit();if(location.hash!==hash)return;
+   const x=rows.find(x=>["full","reading"].includes(x.kind)&&soloKey(x)===id);
+   if(!x||practiceAudit(x).includes("Missing illustration"))return portalPage(portalBack+"<p>This practice test is unavailable.</p>");
+   const prev=soloRead(id),t={id,title:x.title,refs:x.refs,solo:true};
+   if(prev?.status==="done")return soloReview(prev);
+   if(prev?.solo&&prev.status==="in-progress"){
+     await useTest(t);if(location.hash!==hash)return;
+     S=prev;return resume();
+   }
+   await startAttempt(t,"Independent","practice",false);
+ }catch{if(hash===location.hash)portalPage(portalBack+"<p>Could not load the practice test. Check the connection and reload.</p>")}
+}
+function soloReview(rec){
+ const full=rec.testId.startsWith("full-");
+ const summary=Object.entries(rec.ans).filter(([k])=>full||k==="reading").map(([k,answers])=>{
+   const written=k==="writing";
+   return `<article><h2>${labels[k]}</h2>${Object.entries(answers).filter(([,a])=>String(a).trim()).map(([n,a])=>written?`<h3>Task ${+n+1}</h3><pre>${esc(a)}</pre>`:`<p><b>${esc(n)}.</b> ${esc(a)}</p>`).join("")||"<p>No answers entered.</p>"}</article>`
+ }).join("");
+ portalPage(portalBack+`<div class="eyeline">Practice complete</div><h1>${esc(rec.testTitle)}</h1><p>These answers are saved in this browser only. No grade is issued for independent practice.</p>
+ <div class="row" style="margin-top:20px"><button class="pri" id="saveWork">Download answers</button><a class="btnlike ghost" href="#train/${full?"full":"reading"}">Choose another test</a><button id="retrySolo">Try again</button></div><div class="history">${summary}</div>`);
+ $("#saveWork").onclick=()=>{
+   const file=new Blob([rec.testTitle+"\n\n"+$(".history").innerText],{type:"text/plain;charset=utf-8"});
+   const a=document.createElement("a");a.href=URL.createObjectURL(file);a.download="English-MF-"+rec.testId+".txt";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+ };
+ $("#retrySolo").onclick=()=>{
+   modal('<h2>Start again?</h2><p>This replaces your practice answers for this test only. Download them first if you want to keep a copy.</p><div class="row"><button class="pri" id="restartSolo">Start again</button><button id="cancelSolo">Cancel</button></div>');
+   $("#cancelSolo").onclick=closeModal;
+   $("#restartSolo").onclick=async()=>{closeModal();localStorage.removeItem("mf.solo."+rec.testId);await soloPage(rec.testId)};
  };
 }
 
