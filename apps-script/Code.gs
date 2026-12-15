@@ -1,11 +1,5 @@
-/* English MF: closed storage for the test site, in your own Google Drive.
-   Everything is kept in the Drive folder "English MF data" of the account that runs this script.
-   Nothing in that folder is shared. Students reach it only through this script, which gives them
-   open tests without the answer keys and accepts their answers.
-
-   Set your own password for the teacher's room on the next line, then deploy:
-   Deploy → New deployment → Web app → Execute as: Me, Who has access: Anyone. */
-const TEACHER_PASSWORD = "CHANGE-ME";
+// Set the private folder ID below. Run setup once in the editor before deployment.
+const PRIVATE_FOLDER_ID = "";
 const TEACHER_CREDENTIAL_KEY = "teacher_password_credential";
 
 const FOLDER_NAME = "English MF data";
@@ -17,7 +11,7 @@ function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (x) { return out({ok: false, error: "bad request"}); }
   try { return out(handle(req)); }
-  catch (x) { return out({ok: false, error: String((x && x.message) || x)}); }
+  catch (x) { return out({ok: false, error: "storage unavailable"}); }
 }
 
 function out(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
@@ -29,10 +23,10 @@ function handle(r) {
     .filter(t => t.status === "open").map(t => ({id: t.id, title: t.title, hasCode: !!String(t.code || "").trim(), updatedAt: t.updatedAt || 0}))};
   if (a === "getTest") return getTest(r);
   if (a === "getMedia") return getMedia(r, isTeacher(r));
-  if (a === "findAttempts") return {ok: true, attempts: findAttempts(r.first, r.last)};
-  if (a === "putAttempt") return putAttempt(r.attempt, isTeacher(r));
+  if (a === "findAttempts") return {ok: true, attempts: findAttempts(r.first, r.last,r.device)};
+  if (a === "putAttempt") return putAttempt(r.attempt, isTeacher(r),r.device,r.code);
   // ----- teacher -----
-  if (!isTeacher(r)) { Utilities.sleep(800); return {ok: false, error: TEACHER_PASSWORD === "CHANGE-ME" && !teacherCredential() ? "password not set" : "password"}; }
+  if (!isTeacher(r)) { Utilities.sleep(800); return {ok: false, error: !teacherCredential() ? "password not set" : "password"}; }
   if (a === "changeTeacherPassword") return locked(() => {
     if (!isTeacher(r) || !isTeacher({pw:r.currentPassword})) return {ok:false,error:"current password"};
     const password=r.newPassword;
@@ -78,7 +72,7 @@ function isTeacher(r) {
   if (typeof r.pw!=="string") return false;
   const credential=teacherCredential();
   if (credential) return teacherPasswordDigest(r.pw,credential.salt)===credential.digest;
-  return TEACHER_PASSWORD!=="CHANGE-ME" && r.pw===TEACHER_PASSWORD;
+  return false;
 }
 
 /* ----- tests: students get open tests only, without the answer keys ----- */
@@ -88,7 +82,7 @@ function getTest(r) {
   const code = String(t.code || "").trim();
   if (code && norm(r.code) !== norm(code) && !isTeacher(r)) {
     // a student who already started this test comes back without the code
-    const mine = findAttempts(r.first, r.last).some(x => x.testId === t.id);
+    const mine = findAttempts(r.first, r.last,r.device).some(x => x.testId === t.id);
     if (!mine) return {ok: false, error: "code"};
   }
   return {ok: true, test: isTeacher(r) ? t : forStudent(t)};
@@ -126,21 +120,36 @@ function attemptFiles() {
   while (it.hasNext()) list.push(it.next());
   return list;
 }
-function findAttempts(first, last) {
+function findAttempts(first, last,device) {
+  if(!validDevice(device))return [];
   const k = norm(String(first || "") + " " + String(last || ""));
   if (k.length < 2) return [];
   const titles = {}; Object.values(readJson("tests.json", {})).forEach(t => { titles[t.id] = t.title; });
   const res = [];
   attemptFiles().forEach(f => Object.values(parse(f)).forEach(x => {
-    if (norm(x.first + " " + x.last) === k) { x.testTitle = titles[x.testId] || ""; res.push(x); }
+    if (x.ownerHash===teacherPasswordDigest(device,x.id) && norm(x.first + " " + x.last) === k) { x.testTitle = titles[x.testId] || ""; delete x.ownerHash;res.push(x); }
   }));
   return res;
 }
-function putAttempt(rec, teacher) {
+function validDevice(d){return typeof d==="string" && /^[a-f0-9-]{36}$/.test(d)}
+function putAttempt(rec, teacher, device, code) {
+  if(!rec || !/^[a-zA-Z0-9_-]{1,80}$/.test(rec.testId) || !rec.ans || typeof rec.first!=="string" || typeof rec.last!=="string" || JSON.stringify(rec).length>180000) return {ok:false,error:"bad attempt"};
+  delete rec.device;
   if (!rec || !/^s\w+$/.test(String(rec.id)) || !rec.testId || rec.preview) throw new Error("bad attempt");
   return locked(() => {
     const name = "attempts_" + safe(rec.testId) + ".json", v = readJson(name, {}), old = v[rec.id];
-    if (!teacher) {
+    if(teacher){
+      if(!old)return {ok:false,error:"missing"};
+      rec.ownerHash=old.ownerHash;
+    }else{
+      if(!validDevice(device))return {ok:false,error:"bad device"};
+      rec.ownerHash=teacherPasswordDigest(device,rec.id);
+      if(old && old.ownerHash!==rec.ownerHash)return {ok:false,error:"taken"};
+      if(!old){
+        const t=readJson("tests.json",{})[rec.testId];
+        if(!t || t.status!=="open" || (norm(t.code)&&norm(t.code)!==norm(code)))return {ok:false,error:"closed"};
+      }
+      if(old && old.savedAt>rec.savedAt)return {ok:true,kept:true};
       if (old && (old.status !== "in-progress" || norm(old.first + " " + old.last) !== norm(rec.first + " " + rec.last)))
         return {ok: true, kept: true, status: old.status};
       // one attempt per student and test: a second attempt under the same name is not accepted
@@ -156,18 +165,26 @@ function putAttempt(rec, teacher) {
 }
 
 /* ----- the Drive folder ----- */
-function folder() {
-  const p = PropertiesService.getScriptProperties(), id = p.getProperty("folder");
-  if (id) { try { const f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (x) {} }
-  const f = DriveApp.createFolder(FOLDER_NAME); p.setProperty("folder", f.getId()); return f;
+function folder(){
+  const f=DriveApp.getFolderById(PRIVATE_FOLDER_ID);
+  if(f.isTrashed()||f.getSharingAccess()!==DriveApp.Access.PRIVATE||f.getEditors().length||f.getViewers().length)throw Error("Check private folder access");
+  return f;
 }
 function fileIn(name) { const it = folder().getFilesByName(name); while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) return f; } return null; }
-function parse(f) { try { return JSON.parse(f.getBlob().getDataAsString("UTF-8")) || {}; } catch (x) { return {}; } }
+function parse(f){return JSON.parse(f.getBlob().getDataAsString("UTF-8"));}
 function readJson(name, def) { const f = fileIn(name); return f ? parse(f) : def; }
 function writeJson(name, v) { const s = JSON.stringify(v), f = fileIn(name); if (f) f.setContent(s); else folder().createFile(name, s, "application/json"); }
 function locked(fn) { const l = LockService.getScriptLock(); l.waitLock(25000); try { return fn(); } finally { l.releaseLock(); } }
 function safe(s) { return String(s || "").replace(/[^\w]/g, ""); }
 function norm(s) { return String(s == null ? "" : s).toLowerCase().replace(/[’‘`]/g, "'").replace(/£/g, "").replace(/\s+/g, " ").replace(/[.,!?]+$/, "").trim(); }
 
-/* Run this once from the editor (select "setup" above and press Run) to create the folder and allow Drive access. */
-function setup() { Logger.log("Storage folder: " + folder().getUrl()); }
+function setup(){
+  const f=folder();
+  if(!fileIn("tests.json"))throw Error("Missing tests.json");
+  if(!teacherCredential()){
+    const password=Utilities.getUuid(),salt=Utilities.getUuid();
+    f.createFile("Teacher login.txt","https://ooamsteloo-eng.github.io/english-mf/#teacher\nTemporary password: "+password+"\nChange it after login.");
+    PropertiesService.getScriptProperties().setProperty(TEACHER_CREDENTIAL_KEY,JSON.stringify({salt,digest:teacherPasswordDigest(password,salt)}));
+  }
+  Logger.log("Ready");
+}

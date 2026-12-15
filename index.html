@@ -267,6 +267,18 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <link rel="stylesheet" href="practice/style.css">
+<style>
+#qpane .question-item{margin:12px 0}
+#qpane .question-item input[type=text]{max-width:100%;width:12em;padding:5px 8px}
+#qpane .question-item .opt{display:flex;align-items:center;gap:10px;margin:4px 0}
+#qpane .question-section-heading{font-size:18px;margin-top:20px}
+#qpane .question-section-heading:first-child{margin-top:0}
+#qpane .practice-content table{max-width:100%;overflow-wrap:anywhere}
+#qpane .practice-content td input[type=text]{max-width:100%;min-width:0}
+#qpane .dnd-card{margin:8px 0}
+.wr .pane{overflow-wrap:anywhere}
+@media(max-width:600px){.secbar{flex-wrap:wrap}.secbar .audio{flex-wrap:wrap}.wr .pane{min-width:0}.nav .qs .qb[data-t]{flex-shrink:0}}
+</style>
 </head>
 <body>
 <div id="app"><p style="padding:20px">English MF is loading…</p></div>
@@ -380,7 +392,13 @@ const Cur = { get(){ try { return localStorage.getItem("emf_cur") ?? memCur; } c
 
 /* ---------- state ---------- */
 let S = null, tick = null, curQ = null, showPane = "p", wTask = 0, audioDur = 0;
-function save(){ if (S && !(S.practice && S.preview)) Store.put(S); }
+function save(){
+  if (!S || (S.practice && S.preview)) return;
+  if(S.section==="writing") S.taskIndex=wTask;
+  if(S.section==="reading"||S.section==="listening") { S.question=curQ; S.pane=showPane; }
+  Store.put(S);
+}
+addEventListener("pagehide",()=>{if(S?.status==="in-progress")save()});
 const audio = document.getElementById("audio");
 function secDuration(name){ return name==="listening" ? Math.ceil(audioDur) + T.listening.reviewSeconds : T[name].seconds; }
 /* The Listening recording can be one file or several files (one per part), played one after another. */
@@ -389,22 +407,48 @@ function loadTracks(){
   const load = ++trackLoad;
   tracks = [].concat(T.listening.audio || []).filter(Boolean).map(mediaSrc); audioDur = 0; cum = [0];
   const ds = tracks.map(() => null);
+  if(!tracks.length) return;
+  const failed=()=>{if(load===trackLoad && !audioDur) updateAudioReady(true);};
   tracks.forEach((src, i) => { const a = new Audio(); a.preload = "metadata";
-    a.onloadedmetadata = () => { if (load !== trackLoad) return; ds[i] = a.duration || 0;
-      if (ds.every(d => d != null)) { cum = [0]; ds.forEach(d => cum.push(cum[cum.length-1] + d)); audioDur = cum[cum.length-1];
+    a.onloadedmetadata = () => { if (load !== trackLoad) return; if(!Number.isFinite(a.duration)||a.duration<=0)return failed(); ds[i] = a.duration;
+      if (ds.every(d => d != null)) { cum = [0]; ds.forEach(d => cum.push(cum[cum.length-1] + d)); audioDur = cum[cum.length-1]; updateAudioReady(false);
         if (S && S.section==="listening" && S.started?.listening && !S.ends.listening) { S.ends.listening = S.started.listening + secDuration("listening")*1000; save(); } } };
-    a.src = src; });
+    a.onerror=failed; a.src = src; });
+  setTimeout(failed,18000);
 }
+function updateAudioReady(failed){
+  if(S?.section!=="listening")return;
+  const b=$("#go")||$("#ares"); if(!b)return;
+  b.disabled=!audioDur;
+  if(!audioDur)b.textContent="Loading recordings…";
+  else b.textContent=S.started.listening?"Continue the recording":"Start Listening";
+  if(failed&&!audioDur){
+    b.textContent="Recording unavailable"; 
+    if(!$("#retryAudio")){
+      const retry=document.createElement("button");retry.id="retryAudio";retry.textContent="Retry audio";
+      retry.onclick=()=>{retry.remove();loadTracks();updateAudioReady(false)};b.after(retry);
+    }
+  } else if(audioDur) $("#retryAudio")?.remove();
+}
+function audioRetry(){
+  const el=$("#astat");
+  if(S?.section!=="listening"||!el||!S.started.listening)return;
+  el.innerHTML='<button class="ghost" id="ares">Continue the recording</button>';
+  $("#ares").onclick=()=>playFrom((now()-S.started.listening)/1000);
+}
+audio.addEventListener("error",audioRetry);
 function playFrom(sec){
+  if(!audioDur || sec>=audioDur) { if($("#astat"))$("#astat").textContent="Recording finished · check your answers";return; }
+  if($("#astat"))$("#astat").textContent="Recording playing";
   if (!tracks.length) return;
   let i = 0; while (i < tracks.length-1 && sec >= cum[i+1]) i++;
   trackI = i; const off = Math.max(0, sec - cum[i]);
   audio.src = tracks[i];
   audio.onloadedmetadata = () => { audio.onloadedmetadata = null; if (off > 0.5) audio.currentTime = Math.min(off, audio.duration || off); };
-  audio.play().catch(()=>{});
+  audio.play().catch(audioRetry);
 }
 audio.addEventListener("ended", () => {
-  if (trackI < tracks.length-1) { trackI++; audio.onloadedmetadata = null; audio.src = tracks[trackI]; audio.play().catch(()=>{}); }
+  if (trackI < tracks.length-1) { trackI++; audio.onloadedmetadata = null; audio.src = tracks[trackI]; audio.play().catch(audioRetry); }
   else { const a = $("#astat"); if (a) a.textContent = "Recording finished · check your answers"; }
 });
 function runtime(t){
@@ -417,6 +461,11 @@ async function useTest(t){ await loadMedia(t); setTest(t); }
 
 /* ---------- routing ---------- */
 async function route(){
+  if(S?.status==="in-progress" && !S.preview && !S.practice) {
+    if (S.started[S.section]) { S.leaves.push({t:now(),s:S.section}); S.leftNotice=true; }
+    save();
+    if(location.hash) history.replaceState(null,"",location.pathname+location.search);
+  }
   window.practice?.stop();
   clearInterval(tick); stopProtect(); closeModal(); audio.pause();
   const h = location.hash.slice(1);
@@ -435,6 +484,7 @@ async function route(){
   if (h === "tests") return teacherGate(testsPage);
   if (h.startsWith("edit/")) return teacherGate(() => editor(decodeURIComponent(h.slice(5))));
   const id = Cur.get(), rec = id && Store.get(id), t = rec && (rec.preview || !CLOUD_URL ? Tests.get(rec.testId) : Open.get(rec.testId));
+  if (rec && rec.status === "in-progress" && t && !rec.preview && h) { history.replaceState(null,"",location.pathname+location.search); }
   if (rec && rec.status === "in-progress" && t) { if (CLOUD_URL) loading("Loading the test…"); await useTest(t); S = rec; return resume(); }
   if (h==="practice" || h.startsWith("practice/")) return window.practice.open(app,h);
   // students have one page: the start of the test. Old links (library, practice, results) lead there too.
@@ -731,13 +781,13 @@ async function home(preselected = ""){
   if (preselected) open=open.filter(t=>t.id===preselected);
   app.innerHTML = `<div class="home"><div class="hero"><div class="box">
     <div class="logo" id="logo">English <i>MF</i></div>
-    <p class="sub">IELTS mock test</p>
+    <p class="sub">IELTS Academic mock test</p>
     ${open.length ? `<form id="f" novalidate>${nameFields()}
       ${open.length > 1 ? `<div class="field"><label for="tt">Choose a test</label><select id="tt">${open.map(t => `<option value="${esc(t.id)}">${esc(t.title)}</option>`).join("")}</select></div>` : `<p class="note">Test: ${esc(open[0].title)}</p>`}
       <div class="field hidden" id="codef"><label for="code">Access code</label><input id="code" type="text" autocomplete="off" autocapitalize="off"></div>
       <p class="err" id="err"></p>
       <button class="pri" style="width:100%">Start the test</button>
-    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div><section class="practice-entry"><h2>Independent practice</h2><nav aria-label="Practice by skill">${["Listening","Writing","Speaking"].map(skill=>`<a href="#practice/${skill.toLowerCase()}">${skill} ↗</a>`).join("")}</nav></section></div></div></div>`;
+    </form>` : `<p>No test is open at the moment. Please ask your teacher.</p>`}<div id="out"></div></div></div></div>`;
   teacherDoor();
   if (!open.length) return;
   const chosen = () => open.length > 1 ? open.find(x => x.id === $("#tt").value) : open[0];
@@ -749,12 +799,15 @@ async function home(preselected = ""){
     if (!first || !last) { $("#err").textContent = "Please enter your first name and last name."; return; }
     rememberName(first,last);
     if (CLOUD_URL) return cloudStart(first, last, t);
-    const mine = Store.findByName(first, last), here = mine.find(r => r.testId === t.id);
-    if (here && here.status === "in-progress") { await useTest(t); S = here; Cur.set(here.id); return resume(); }
-    if (here) return taken(first, mine);
     const code = String(t.code || "").trim();
     if (code && norm($("#code").value) !== norm(code)) { $("#err").textContent = "The access code is not right. Please ask your teacher for it."; return; }
-    startAttempt(t, first, last, false);
+    const mine = Store.findByName(first, last), here = mine.find(r => r.testId === t.id);
+    if (here && here.status === "in-progress") { await useTest(t); S = here; Cur.set(here.id); return resume(); }
+    if (here) return taken(first, [here]);
+
+    const btn=$("#f button.pri"); btn.disabled=true;
+    try { await startAttempt(t, first, last, false); }
+    catch { btn.disabled=false; $("#err").textContent="Could not start the test. Please try again."; }
   });
 }
 // the teacher's room opens with three quick clicks on the name of the site, or at the address ending in #teacher
@@ -775,21 +828,55 @@ async function cloudStart(first, last, t){
   wait("Checking…");
   try {
     const mine = await Cloud.mine(first, last), here = mine.find(r => r.testId === t.id);
-    if (here && here.status !== "in-progress") return taken(first, mine);
+    if (here && here.status !== "in-progress") return taken(first, [here]);
     let j;
     try { j = await api("getTest", {id: t.id, code: $("#code").value, first, last}); }
     catch (e) { return fail(e.code === "code" ? "The access code is not right. Please ask your teacher for it." : e.code === "closed" ? "This test is closed now. Please ask your teacher." : NET); }
     Open.put(j.test); wait("Loading the recordings…");
     if (here) { await useTest(j.test); delete here.testTitle; S = here; Store.keep(here); Cur.set(here.id); return resume(); }
-    startAttempt(j.test, first, last, false);
+    await startAttempt(j.test, first, last, false, $("#code").value);
   } catch { fail(NET); }
+}
+function submissionInfo(r){
+  if(CLOUD_URL)return '<p>Keep this page open until syncing is complete.</p>';
+  return '<p>If your teacher uses another device, download your answers and send the file to your teacher privately. They can share your score after review.</p><button class="ghost" data-submission="'+esc(r.id)+'">Download answers</button>';
+}
+app.addEventListener("click",event=>{
+  const b=event.target.closest("[data-submission]");
+  if(!b || CLOUD_URL)return;
+  const r=Store.get(b.dataset.submission);
+  if(!r||r.status!=="submitted")return;
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify({format:"emf-answers-v1",record:r})],{type:"application/json"}));
+  a.download="English-MF-"+r.id+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),15000);
+});
+async function receiveSubmission(file){
+  const err=$("#importNotice");
+  try{
+    if(CLOUD_URL||!teacherOk||!file||file.size>1500000)throw Error("Choose an English MF answers file.");
+    const {format,record:r}=JSON.parse(await file.text());
+    if(format!=="emf-answers-v1"||r?.status!=="submitted"||!/^s[a-z0-9]+$/.test(r.id)||!/^[-a-z0-9_]+$/i.test(r.testId)||![r.first,r.last].every(x=>typeof x==="string"&&x.trim())||![r.startedAt,r.submittedAt].every(Number.isFinite))throw Error("Invalid submission.");
+    const t=Tests.list().find(x=>x.id===r.testId);
+    if(!t)throw Error("Import the matching test first.");
+    if(Store.get(r.id)||Store.findByName(r.first,r.last).some(x=>x.testId===r.testId))throw Error("This attempt is already on file.");
+    const ans={};
+    for(const k of ["listening","reading","writing"]){
+      const fields=Object.entries(r.ans[k]);
+      if(fields.some(([n,v])=>!/^\d+$/.test(n)||typeof v!=="string"))throw Error("Invalid answers.");
+      ans[k]=Object.fromEntries(fields);
+    }
+    const events=arr=>(arr||[]).filter(x=>Number.isFinite(x.t)&&ORDER.includes(x.s)).map(({t,s})=>({t,s}));
+    const rec={id:r.id,first:r.first,last:r.last,testId:t.id,ans,leaves:events(r.leaves),exits:events(r.exits),startedAt:r.startedAt,submittedAt:r.submittedAt,section:"done",status:"submitted",imported:true};
+    if(!teacherOk||!err.isConnected)return;
+    Store.put(rec);location.hash="teacher/result/"+rec.id;
+  }catch(e){err.textContent=e.message}
 }
 function resultHtml(r){
   if (r.practice) return `<article class="library-card"><h2>${esc(r.testTitle)}</h2><p class="note">${fmtDate(r.startedAt)}</p>
     <p>${r.readingGrade?readingSummary(r.readingGrade):"In progress"}</p>
     <div class="row"><a class="btnlike ghost" href="#${r.status==="checked"?"reading-result/"+esc(r.id):"reading/"+esc(r.testId)}">${r.status==="checked"?"View result":"Continue"}</a></div></article>`;
   const tt = Tests.get(r.testId), head = `<h3 style="margin-top:18px">${esc(tt?.title || r.testTitle || "Test")}</h3>`;
-  if (r.status !== "checked") return head + `<p><span class="pill wait">Not checked yet</span></p><p class="note">Your teacher has not checked this test yet. Please come back later.</p>`;
+  if (r.status !== "checked") return head + '<p><span class="pill wait">Awaiting teacher review</span></p>'+submissionInfo(r);
   const g = r.grade;
   if (g.readingOnly) return head + `<div class="bands"><div><small>Reading</small><b>${g.R.toFixed(1)}</b></div></div>
     <p class="note">Reading: ${g.Rraw} of ${g.Rtotal} correct.</p>`;
@@ -809,6 +896,7 @@ function intro(){
     <div class="center"><div class="card">${S.practice ? `<p class="ptitle">${esc(T.title)}</p>` : `<p class="ptitle">${sectionsOf().length>1?`Section ${sectionsOf().indexOf(name)+1} of ${sectionsOf().length}`:esc(T.title||"")}</p>`}<h1>${title}</h1>
     <ul>${list.map(x=>`<li>${x.replace(/\b60 minutes/, `${Math.round(T[name].seconds/60)} minutes`).replace(/\b2 minutes/, `${Math.round(T.listening.reviewSeconds/60)} minutes`)}</li>`).join("")}${S.practice ? "<li>Your progress is saved in this browser.</li>" : "<li>You cannot go back to a section after it ends.</li><li>Leaving this page or switching to another tab is recorded and shown to your teacher.</li>"}</ul>
     <div class="row"><button class="pri" id="go">${btn}</button></div></div></div></div>`;
+  if(name==="listening")updateAudioReady(false);
   $("#go").addEventListener("click", () => {
     S.started[name] = now();
     if (name==="listening") { playFrom(0); if (audioDur) S.ends.listening = S.started.listening + secDuration("listening")*1000; }
@@ -817,10 +905,15 @@ function intro(){
   });
 }
 function resume(){
+  wTask=S.taskIndex===1 && T.writing?.tasks?.length>1 ? 1 : 0;
+  curQ=S.question??null; showPane=S.pane==="q"?"q":"p";
   if (S.section === "done") return home();
   if (!S.started?.[S.section]) return intro();
   if (S.ends[S.section] && now() >= S.ends[S.section]) return endSection(true);
   section(true);
+  if(curQ && IDX[S.section]?.some(x=>x.n===curQ && x.part===S.part?.[S.section])) {
+    const pane=showPane; goQ(curQ); if(S.section==="reading")setPane(pane);
+  }
 }
 
 /* ---------- exam shell ---------- */
@@ -837,10 +930,10 @@ function leaveNow(){
   clearInterval(tick); try { audio.pause(); } catch {} stopProtect(); closeModal();
   if (S && S.status === "in-progress" && !S.preview) { (S.exits ||= []).push({t: now(), s: S.section}); save(); }
   Cur.set(null); S = null; if (CLOUD_URL) Sync.flush();
-  if (location.hash) location.hash = ""; else readingLibrary();
+  if (location.hash) location.hash = ""; else home();
 }
 function exitExam(){
-  if (!S) return readingLibrary();
+  if (!S) return home();
   if (S.practice && S.preview) return returnReadingEditor(S.testId);
   if (S.preview) {
     const tid = S.testId;
@@ -890,6 +983,7 @@ function section(resumed){
     if (audioDur && elapsed >= audioDur) $("#astat").textContent = "Recording finished · check your answers";
     else if (resumed && audio.paused) {
       $("#astat").innerHTML = `<button class="pri" id="ares" style="min-height:34px">Continue the recording</button>`;
+      updateAudioReady(false);
       $("#ares").addEventListener("click", () => { playFrom(Math.max(0,(now()-S.started.listening)/1000)); $("#astat").textContent = "Recording playing"; });
     }
   }
@@ -899,7 +993,7 @@ function updateTimer(){
   const el = $("#timer"); if (!el || !S || S.status!=="in-progress") return;
   const end = S.ends[S.section];
   if (!end) { el.textContent = "…"; return; }
-  const left = Math.max(0, Math.round((end - now())/1000));
+  const left = Math.max(0, Math.ceil((end - now())/1000));
   el.textContent = `${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
   el.classList.toggle("low", left < 300);
   if (left === 0) endSection(true);
@@ -959,7 +1053,7 @@ function bindInputs(){
   const name = S.section, A = S.ans[name], box = $("#qpane");
   box.querySelectorAll("input[type=text],select").forEach(el => {
     el.addEventListener(el.tagName==="SELECT"?"change":"input", () => { A[el.dataset.n] = el.value; save(); renderNav(); });
-    el.addEventListener("focus", () => { curQ = +el.dataset.n; renderNav(); });
+    el.addEventListener("focus", () => { curQ = +el.dataset.n; save(); renderNav(); });
   });
   box.querySelectorAll("input[type=radio]").forEach(el => el.addEventListener("change", () => { A[el.dataset.n] = el.value; curQ = +el.dataset.n; save(); renderNav(); }));
   box.querySelectorAll("input[type=checkbox]").forEach(el => el.addEventListener("change", () => {
@@ -971,7 +1065,7 @@ function bindInputs(){
 function bindTabs(){
   ["p","q"].forEach(k => $("#t"+k)?.addEventListener("click", () => setPane(k)));
 }
-function setPane(k){ showPane = k; const p = $("#parts"); if (!p) return; p.dataset.show = k; $("#tp")?.classList.toggle("on",k==="p"); $("#tq")?.classList.toggle("on",k==="q"); }
+function setPane(k){ showPane = k; save(); const p = $("#parts"); if (!p) return; p.dataset.show = k; $("#tp")?.classList.toggle("on",k==="p"); $("#tq")?.classList.toggle("on",k==="q"); }
 function answered(name, n){
   const it = IDX[name].find(i=>i.n===n);
   const multi = it.g.type==="multi" ? it.g.ns : it.g.multi?.find(ns => ns.includes(n));
@@ -983,7 +1077,7 @@ function renderNav(){
   const name = S.section, nav = $("#nav"); if (!nav) return;
   if (name==="writing") {
     nav.innerHTML = `<div class="qs">${T.writing.tasks.map((t,i)=>`<button class="qb ${i===wTask?"cur":""} ${words(S.ans.writing[i])?"done":""}" data-t="${i}" style="padding:0 16px">${esc(t.title)} · ${words(S.ans.writing[i])} words</button>`).join("")}</div>`;
-    nav.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { wTask = +b.dataset.t; renderTask(); renderNav(); }));
+    nav.querySelectorAll("[data-t]").forEach(b => b.addEventListener("click", () => { wTask = +b.dataset.t; save(); renderTask(); renderNav(); }));
     return;
   }
   const sc = nav.querySelector(".qs")?.scrollLeft || 0;
@@ -1009,6 +1103,7 @@ function goQ(n){
   }
   if (!narrow && field?.matches("input[type=text],select")) field.focus({preventScroll:true});
   renderNav();
+  save();
   const strip=$("#nav .qs"), selected=strip.querySelector(".cur");
   if (selected) {
     const at=selected.getBoundingClientRect(), bounds=strip.getBoundingClientRect();
@@ -1031,7 +1126,7 @@ function renderTask(){
   const ta = $("#ta"); ta.value = S.ans.writing[wTask] || "";
   const wc = () => { const n = words(ta.value); $("#wc").textContent = `Words: ${n}` + (n < t.minWords ? ` (at least ${t.minWords})` : ""); };
   let timer = null;
-  ta.addEventListener("input", () => { S.ans.writing[wTask] = ta.value; wc(); clearTimeout(timer); timer = setTimeout(()=>{ if (S && S.section==="writing") { save(); renderNav(); } }, 400); });
+  ta.addEventListener("input", () => { S.ans.writing[wTask] = ta.value; save(); wc(); clearTimeout(timer); timer = setTimeout(()=>{ if (S && S.section==="writing") { save(); renderNav(); } }, 400); });
   wc();
 }
 
@@ -1047,7 +1142,7 @@ function confirmFinish(){
   $("#mNo").addEventListener("click", closeModal);
 }
 function endSection(timeUp){
-  clearInterval(tick);
+  clearInterval(tick); closeModal();
   if (S.practice) return finishReading(timeUp);
   const name = S.section;
   if (name==="listening") { audio.pause(); trackI = tracks.length; }
@@ -1070,8 +1165,9 @@ function endSection(timeUp){
     }
     S.section = "done"; S.status = "submitted"; S.submittedAt = now(); save(); Cur.set(null); stopProtect();
     app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
-      <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}Your answers have been sent to your teacher.</p>
-      <p>Your teacher will check the test. To see your result later, open this site, enter the same name and choose this test.</p>
+      <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The time for Writing has ended. ":""}${CLOUD_URL?"Your answers are being saved to your teacher’s workspace.":"Your answers are saved in this browser."}</p>
+      ${submissionInfo(S)}
+      <p>Only your teacher can release your score. To check for a released result, enter the same name and choose this test.</p>
       <div class="row"><a class="btnlike pri" href="#">Start page</a></div></div></div></div>`;
   }
 }
@@ -1126,7 +1222,9 @@ const Open = {
    This browser keeps a copy to work from and sends every change there; nothing is shared openly. */
 let teacherPw = ""; try { teacherPw = sessionStorage.getItem("emf_pw") || ""; } catch {}
 async function api(action, data = {}, asTeacher = false){
-  const body = JSON.stringify({action, ...data, ...(asTeacher ? {pw: teacherPw} : {})});
+  let device=localStorage.getItem("emf_device");
+  if(!device){device=crypto.randomUUID();localStorage.setItem("emf_device",device)}
+  const body = JSON.stringify({action, device, ...data, ...(asTeacher ? {pw: teacherPw} : {})});
   let r;
   try { r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body, keepalive: body.length < 60000}); }
   catch (e) { throw Object.assign(new Error("no connection"), {code:"net"}); }
@@ -1163,7 +1261,7 @@ const Sync = {
   show(){
     if (!this.el) { this.el = document.createElement("div"); this.el.id = "sync"; this.el.setAttribute("role", "status"); document.body.append(this.el); }
     const n = this.q.size + (this.busy ? 1 : 0);
-    const msg = this.err || (teacherOk && n ? `Saving to the storage… ${n} left` : "");
+    const msg = this.err || (n ? (teacherOk ? `Saving to the storage… ${n} left` : "Syncing answers…") : "");
     this.el.textContent = msg; this.el.hidden = !msg; this.el.classList.toggle("err", !!this.err);
   }
 };
@@ -1184,7 +1282,7 @@ const Cloud = {
   pushAttempt(rec){
     const sig = rec.status + "|" + rec.section;
     Sync.add("a:" + rec.id, async () => { const r = Store.get(rec.id); if (!r || r.preview) return;
-      const s2 = r.status + "|" + r.section; try { await api("putAttempt", {attempt: r}, teacherOk); } catch (e) { if (e.code !== "taken") throw e; } this.sent[r.id] = s2; }, this.sent[rec.id] === sig ? 15000 : 0);
+      const s2 = r.status + "|" + r.section; try { await api("putAttempt", {attempt: r}, teacherOk && r.status==="checked"); } catch (e) { if (e.code !== "taken") throw e; } this.sent[r.id] = s2; }, this.sent[rec.id] === sig ? 15000 : 0);
   },
   async media(id){
     const chunks = []; let parts = 1, mime = "";
@@ -1195,7 +1293,7 @@ const Cloud = {
   async mine(first, last){
     const j = await api("findAttempts", {first, last}), by = {};
     j.attempts.forEach(r => { by[r.id] = r; });
-    Store.findByName(first, last).forEach(r => { if (!by[r.id] || (r.savedAt || 0) > (by[r.id].savedAt || 0)) by[r.id] = {...r, testTitle: by[r.id]?.testTitle}; });
+    Store.findByName(first, last).forEach(r => { if (r.device===localStorage.getItem("emf_device") && (!by[r.id] || (by[r.id].status==="in-progress" && (r.savedAt || 0) > (by[r.id].savedAt || 0)))) by[r.id] = {...r, testTitle: by[r.id]?.testTitle}; });
     return Object.values(by).sort((a, b) => (b.startedAt || 0) - (a.startedAt || 0));
   },
   // the teacher's copy of everything; changes not sent yet stay as they are here
@@ -1220,7 +1318,7 @@ const Media = {
 };
 const newId = p => p + now().toString(36) + Math.random().toString(36).slice(2,7);
 const mediaSrc = k => String(k||"").startsWith("m_") ? (MEDIA[k] || "") : (k || "");
-const figHtml = k => FIG[k] || (MEDIA[k] ? `<img src="${MEDIA[k]}" alt="">` : "");
+const figHtml = k => /^data:image\/webp;base64,[a-z0-9+/=]+$/i.test(k) ? `<img src="${k}" alt="Consumer spending by country and category in 2002">` : FIG[k] || (MEDIA[k] ? `<img src="${MEDIA[k]}" alt="">` : "");
 function mediaIds(t){
   const ids = [], add = k => { if (String(k||"").startsWith("m_")) ids.push(k); };
   [].concat(t.listening?.audio || []).forEach(add);
@@ -1329,11 +1427,17 @@ function problems(t){
 }
 
 /* ---------- starting an attempt ---------- */
-async function startAttempt(t, first, last, preview){
+async function startAttempt(t, first, last, preview, code=""){
   await useTest(t);
+  curQ=null; wTask=0; showPane="p";
   S = {id:newId("s"), first, last, testId:t.id, startedAt:now(), status:"in-progress",
        section:ORDER.find(hasSection) || "reading", started:{}, ends:{}, ans:{listening:{},reading:{},writing:{0:"",1:""}}, flags:{}, leaves:[], part:{}};
   if (preview) S.preview = true;
+  if(CLOUD_URL && !preview){
+    S.device=localStorage.getItem("emf_device");
+    try {await api("putAttempt",{attempt:S,code});}
+    catch(e){S=null;loading(e.code==="taken"?"An attempt already exists. Use the original browser or contact your teacher.":NET);setTimeout(()=>location.reload(),5000);return;}
+  }
   save(); Cur.set(S.id);
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   intro();
@@ -1965,6 +2069,7 @@ function teacher(){
   const rows=Store.list().filter(r=>!r.preview);
   app.innerHTML = `<div class="tpage">${tHead()}<h1>Student results</h1>
     <p class="note">Open an attempt to review Reading answers or grade Writing. Reading practice attempts are saved in this browser. ${CLOUD_URL ? "" : `<button class="ghost mini" id="reset">Clear student data</button>`}</p>
+    ${CLOUD_URL?"":'<label class="btnlike ghost">Import student answers<input hidden type="file" id="incoming" accept=".json"></label><p id="importNotice" role="alert" class="err"></p>'}
     <div class="field result-search"><label for="student-search">Search by student name or test</label><input id="student-search" type="text" value="${esc(resultQuery)}"></div>
     <div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Test</th><th>Started</th><th>Status</th><th>Listening</th><th>Reading</th><th>Writing</th><th>Overall</th><th>Left the page</th></tr></thead><tbody>
     ${rows.map(r => {
@@ -1977,6 +2082,7 @@ function teacher(){
       <td>${l.total?`${l.raw}/${l.total} · ${l.band.toFixed(1)}`:"—"}</td><td>${rd.total?`${rd.raw}/${rd.total} · ${rd.band.toFixed(1)}`:"—"}</td><td>${g?.W!=null?g.W.toFixed(1):"–"}</td><td>${g?`<b>${g.overall.toFixed(1)}</b>`:"–"}</td>
       <td>${r.leaves.length ? `<span class="bad">${r.leaves.length} ${r.leaves.length===1?"time":"times"}</span>` : "no"}</td></tr>`; }).join("")}
     </tbody></table></div><p id="results-count" class="note" role="status"></p></div>`;
+  $("#incoming")?.addEventListener("change",e=>receiveSubmission(e.target.files[0]));
   const tableRows=[...app.querySelectorAll("tr[data-id]")];
   function filterResults(){
     resultQuery=$("#student-search").value;
@@ -2020,7 +2126,7 @@ function student(id){
       <pre id="e${i}">${esc(r.ans.writing?.[i]||"")}</pre><button class="ghost" data-copy="${i}">Copy text</button> <span class="note" id="c${i}"></span></div>`).join("")}
     <div class="grade"><label>Task 1 band<select id="g1">${bandOpts(g.T1)}</select></label><label>Task 2 band<select id="g2">${bandOpts(g.T2)}</select></label>
       <button class="pri" id="rel" ${r.status==="in-progress"?"disabled":""}>${r.status==="checked"?"Update the result":"Save and release the result"}</button></div>
-    <p class="note">Writing band = (Task 1 + 2 × Task 2) ÷ 3. Overall = average of Listening, Reading and Writing, rounded as in IELTS. The student sees the result only after you release it.</p>
+    <p class="note">Writing band = (Task 1 + 2 × Task 2) ÷ 3. Overall = average of Listening, Reading and Writing, rounded as in IELTS. ${CLOUD_URL?"The student sees the result only after you release it.":"Results are local to this browser. Share reviewed scores privately with students on other devices."}</p>
     <p class="err" id="rerr"></p>
     ${table(l,"Listening")}${table(rd,"Reading")}
     <p class="note">${esc(T.bands?.note || (l.total!==40||rd.total!==40 ? "Raw scores are scaled to 40 questions before conversion to a band." : ""))}</p></div>`;
@@ -2058,7 +2164,25 @@ function readingTestFor(test, status){
     reading:structuredClone(test.reading), writing:{seconds:3600, tasks:[]}};
 }
 window.EMF = {Tests, Store, Media, Sync, Cloud, Open}; // for automated checks
-route();
+function installed(){try{return localStorage.getItem("emf_cam7_installed")}catch{return false}}
+async function boot(){
+  if(!CLOUD_URL && !Tests.get("cam7-academic-1") && !installed()){
+    try {
+      const res=await fetch("cam7.json");
+      if(!res.ok)throw Error();
+      const t=await res.json();
+      if(t.id!=="cam7-academic-1" || indexSection(t.reading).length!==40 || indexSection(t.listening).length!==40 || t.writing.tasks.length!==2) throw Error();
+      if(!Tests.get(t.id) && Tests._save({...Tests._all(),[t.id]:t})) localStorage.setItem("emf_cam7_installed","1");
+    } catch {
+      if(!Tests.list().length && !location.hash){
+        app.innerHTML='<div class="home"><div class="hero"><div class="box"><h1>English MF</h1><p>Could not load the test. Check your connection and browser storage.</p><button class="pri" id="retry">Try again</button></div></div></div>';
+        $("#retry").onclick=boot; return;
+      }
+    }
+  }
+  await route();
+}
+boot();
 }
 </script>
 </body>
