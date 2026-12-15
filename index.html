@@ -434,8 +434,8 @@ function scoreSection(name, ans, t = T){
       for (const ns of g.multi) {
         const choices = (ans[ns[0]] || "").split("").filter(Boolean);
         const keys = [...new Set(ns.flatMap(n=>g.answers[n]))];
-        const correct = keys.length===ns.length ? choices.filter(c=>keys.includes(c)).length : 0;
-        ns.forEach((n,i) => { res[n] = {given:choices[i] || "", key:keys.join(", "), ok:i<correct, hasKey:keys.length===ns.length}; });
+        
+        ns.forEach((n,i) => { res[n] = {given:choices[i] || "", key:keys.join(", "), ok:keys.length===ns.length && keys.includes(choices[i]) && choices.indexOf(choices[i])===i, hasKey:keys.length===ns.length}; });
       }
     }
     if (g.type==="gap") for (const [n,acc] of Object.entries(g.answers||{})) res[n] = {given:ans[n]||"", key:acc[0], ok:acc.some(a=>norm(a)===norm(ans[n]))};
@@ -453,11 +453,12 @@ function roundBand(x){ const f = x - Math.floor(x); return Math.floor(x) + (f < 
 /* ---------- storage ----------
    Demo: everything is kept in this browser (localStorage).
    Real site: the same functions call the server (Google Apps Script + Google Sheet). */
-let memDB = null;
+let memDB=null, teacherRecords=null;
+function teacherRoute(){return /^#(?:teacher(?:\/|$)|tests$|edit\/|reading-edit\/)/.test(location.hash)}
 const DB_KEY = CLOUD_URL ? "emf_db_c" : "emf_db";
 const Store = {
-  _db(){ if(CLOUD_URL && teacherPw)return memDB || {}; try { const v = JSON.parse(localStorage.getItem(DB_KEY)); if (v) return v; } catch {} return memDB || (memDB = {}); },
-  _save(db){ memDB = db; if(CLOUD_URL && teacherPw)return; try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {} },
+  _db(){ if(CLOUD_URL && teacherPw && teacherRoute())return teacherRecords || {}; try { const v = JSON.parse(localStorage.getItem(DB_KEY)); if (v) return v; } catch {} return memDB || (memDB = {}); },
+  _save(db){ if(CLOUD_URL && teacherPw && teacherRoute()){teacherRecords=db;return} memDB=db; try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch {} },
   list(){ return Object.values(this._db()).filter(r => !r.sample).sort((a,b)=>(b.startedAt||0)-(a.startedAt||0)); },
   get(id){ return this._db()[id]; },
   put(rec){ rec.savedAt = now(); this.keep(rec); if (CLOUD_URL && !rec.preview && !rec.practice) Cloud.pushAttempt(rec); },
@@ -698,10 +699,10 @@ async function loadReading(entry, revision = entry.revision){
 function libraryHeader(manage = false){
   const hash=location.hash;
   if (!manage) return `<header class="library-header"><a class="logo" href="#">English <i>MF</i></a></header>`;
-  const links=[["teacher","Assign tests"],["teacher/results","Student results"],["teacher/password","Change password"],["practice","Practice library"],["","Student page"],["teacher/lock","Lock workspace"]];
+  const links=[["teacher","Assign tests"],["teacher/results","Student results"],["teacher/password","Change password"],["train/full","Practice library"],["","Student page"],["teacher/lock","Lock workspace"]];
   return `<header class="library-header"><a class="logo" href="#teacher">English <i>MF</i></a>
     <nav aria-label="Teacher workspace">
-      ${links.map(([route,label])=>`<a href="#${route}"${hash==="#"+route?' aria-current="page"':""}>${label}</a>`).join("")}
+      <a href="guide.html" lang="ru" target="_blank" rel="noopener">Инструкция ↗</a>${links.map(([route,label])=>`<a href="#${route}"${hash==="#"+route?' aria-current="page"':""}>${label}</a>`).join("")}
     </nav></header>`;
 }
 function readingError(retry, manage = false, message = "Unable to load this page. Please try again."){
@@ -932,24 +933,30 @@ async function cloudStart(first, last, t){
     const matches=options.map(x=>mine.find(r=>r.testId===x.id)).filter(Boolean);
     let here=matches.find(x=>x.status==="in-progress")||matches.at(-1);
     if(here)t=options.find(x=>x.id===here.testId);
+    for(const rec of matches)if(rec.status==="submitted"&&rec.device)Cloud.pushAttempt(rec);
     if(here&&here.status!=="in-progress"&&matches.length<options.length){
       taken(first,matches);
       const b=document.createElement("button");b.className="pri";b.textContent="Start another attempt";
       b.onclick=()=>{const next=options.find(x=>!matches.some(y=>y.testId===x.id));$("#f").classList.remove("hidden");$("#out").replaceChildren();cloudStart(first,last,{...next,retries:[]})};
       $("#out").append(b);return;
     }
-    if (here && here.status !== "in-progress") {Store.keep(here);taken(first, matches);if(here.status==="submitted" && here.device)Cloud.pushAttempt(here);return;}
+    if (here && here.status !== "in-progress") {Store.keep(here);taken(first, matches);return;}
     let j;
     try { j = await api("getTest", {id: t.id, code: $("#code").value, first, last}); }
     catch (e) { return fail(e.code === "code" ? "The access code is not right. Please ask your teacher for it." : e.code === "closed" ? "This test is closed now. Please ask your teacher." : NET); }
     if(!formAtStart.isConnected)return;
-    Open.put(j.test); wait("Loading the recordings…");
-    if (here) { here.device=localStorage.getItem("emf_device"); await useTest(j.test); delete here.testTitle; S = here; Store.keep(here); Cur.set(here.id); return resume(); }
+    if(j.test.repeatOf){
+      const main=await api("getTest",{id:j.test.repeatOf,code:$("#code").value,first,last});
+      if(!formAtStart.isConnected)return;
+      j.test={...main.test,id:t.id};
+    }
+    Open.put(j.test); wait("Loading test materials…");
+    if (here) { here.device=localStorage.getItem("emf_device"); await useTest(j.test); if(!formAtStart.isConnected)return; here.testTitle=j.test.title; S = here; Store.keep(here); Cur.set(here.id); return resume(); }
     await startAttempt(j.test, first, last, false, $("#code").value);
   } catch { fail(NET); }
 }
 function submissionInfo(r){
-  if(CLOUD_URL)return r.device ? '<p id="delivery" role="status">Keep this page open while your answers are being sent.</p>' : '<p>Your answers have reached your teacher’s workspace.</p>';
+  if(CLOUD_URL)return r.device ? `<p id="delivery-${esc(r.id)}" role="status">Keep this page open while your answers are being sent.</p>` : '<p>Your answers have reached your teacher’s workspace.</p>';
   return '<p>If your teacher uses another device, download your answers and send the file to your teacher privately. They can share your score after review.</p><button class="ghost" data-submission="'+esc(r.id)+'">Download answers</button>';
 }
 app.addEventListener("click",event=>{
@@ -986,7 +993,7 @@ function resultHtml(r){
   if (r.practice) return `<article class="library-card"><h2>${esc(r.testTitle)}</h2><p class="note">${fmtDate(r.startedAt)}</p>
     <p>${r.readingGrade?readingSummary(r.readingGrade):"In progress"}</p>
     <div class="row"><a class="btnlike ghost" href="#${r.status==="checked"?"reading-result/"+esc(r.id):"reading/"+esc(r.testId)}">${r.status==="checked"?"View result":"Continue"}</a></div></article>`;
-  const tt = Tests.get(r.testId), head = `<h3 style="margin-top:18px">${esc(tt?.title || r.testTitle || "Test")}</h3>`;
+  const tt = Tests.get(baseTestId(r.testId)), head = `<h3 style="margin-top:18px">${esc(tt?.title || r.testTitle || "Test")} · ${attemptLabel(r)}</h3>`;
   if (r.status !== "checked") return head + '<p><span class="pill wait">Awaiting teacher review</span></p>'+submissionInfo(r);
   const g = r.grade;
   if(g?.summary)return head+`<div class="bands">${g.summary.map(([k,v])=>`<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join("")}</div>`;
@@ -1284,7 +1291,7 @@ function endSection(timeUp){
     }
     S.section = "done"; S.status = "submitted"; S.submittedAt = now(); save(); Cur.set(null); stopProtect();
     app.innerHTML = `<div class="exam" style="grid-template-rows:auto 1fr">${topBar(false)}<div class="center"><div class="card">
-      <h1>Test submitted</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The timer has ended. ":""}${CLOUD_URL?"Your test is finished.":"Your answers are saved in this browser."}</p>
+      <h1 id="deliveryTitle">${CLOUD_URL?"Sending answers…":"Test submitted"}</h1><p>Thank you, ${esc(S.first)}. ${timeUp?"The timer has ended. ":""}${CLOUD_URL?"Your test is finished.":"Your answers are saved in this browser."}</p>
       ${submissionInfo(S)}
       <p>Only your teacher can release your score. Use <a href="#results">My results</a> to check for a released score.</p>
       <div class="row"><a class="btnlike pri" href="#home">Start page</a></div></div></div></div>`;
@@ -1300,13 +1307,14 @@ const block = e => {
 };
 let lastLeave = 0, protecting = false;
 const onLeave = () => {
+  if(S?.solo||S?.preview)return;
   if (!S || S.status!=="in-progress" || !S.started?.[S.section]) return;
   if (document.visibilityState === "hidden" || !document.hasFocus()) {
     if (now() - lastLeave < 3000) return; lastLeave = now();
     S.leaves.push({t: now(), s: S.section}); S.leftNotice = true; save();
   } else if (S.leftNotice && !$("#lw") && $("#nav")) section(true);
 };
-const onFocus = () => { if (S?.leftNotice && !$("#lw") && $("#nav")) section(true); };
+const onFocus = () => { if (!S?.solo && !S?.preview && S?.leftNotice && !$("#lw") && $("#nav")) section(true); };
 function startProtect(){ if (protecting) return; protecting = true; ["copy","cut","paste","contextmenu","dragstart"].forEach(t => document.addEventListener(t, block)); document.addEventListener("visibilitychange", onLeave); addEventListener("blur", onLeave); addEventListener("focus", onFocus); }
 function stopProtect(){ if (!protecting) return; protecting = false; ["copy","cut","paste","contextmenu","dragstart"].forEach(t => document.removeEventListener(t, block)); document.removeEventListener("visibilitychange", onLeave); removeEventListener("blur", onLeave); removeEventListener("focus", onFocus); }
 
@@ -1325,7 +1333,7 @@ const Tests = {
     return v;
   },
   _save(v){ memTests = v; if(CLOUD_URL)return true; try { localStorage.setItem(TESTS_KEY, JSON.stringify(v)); return true; } catch { return !!CLOUD_URL; } },
-  list(){ return Object.values(this._all()).filter(t => t.id !== "demo-1" && t.id!=="emf_bank_v1" && !t.refs).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
+  list(){ return Object.values(this._all()).filter(t => t.id !== "demo-1" && t.id!=="emf_bank_v1" && !t.refs && !t.id.includes("_retry_")).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0)); },
   get(id){ return this._all()[id]; },
   put(t){ const v = this._all(); t.updatedAt = now(); delete t.forStudent; v[t.id] = t; const ok = this._save(v); if (CLOUD_URL) Cloud.pushTest(t.id); return ok; },
   del(id){ const v = this._all(); delete v[id]; const ok=this._save(v); if (CLOUD_URL) Cloud.deleteTest(id); return ok; }
@@ -1401,9 +1409,12 @@ const Cloud = {
   // a student's answers go at once when the section or status changes, otherwise at most every 15 seconds
   pushAttempt(rec){
     const sig = rec.status + "|" + rec.section;
-    Sync.add("a:" + rec.id, async () => { const r = Store.get(rec.id); if (!r || r.preview) return;
-      const s2 = r.status + "|" + r.section; try { await api("putAttempt", {attempt: r}, teacherOk && r.status==="checked"); } catch (e) { if(e.code==="taken"){if($("#delivery"))$("#delivery").textContent="Another attempt already exists. Contact your teacher.";return;} throw e; } this.sent[r.id] = s2;
-      if(s2.startsWith("submitted|") && $("#delivery"))$("#delivery").textContent="Your answers have reached your teacher’s workspace. You can close this page."; }, this.sent[rec.id] === sig ? 15000 : 0);
+    Sync.add("a:" + rec.id, async () => { const r = rec.device&&teacherRoute()?rec:Store.get(rec.id); if (!r || r.preview) return;
+      const s2 = r.status + "|" + r.section; try { await api("putAttempt", {attempt: r}, teacherOk && r.status==="checked"); } catch (e) { if(e.code==="taken"){if(document.getElementById("delivery-"+r.id))document.getElementById("delivery-"+r.id).textContent="Another attempt already exists. Contact your teacher.";return;} throw e; } this.sent[r.id] = s2;
+      if(s2.startsWith("submitted|")){
+        const notice=document.getElementById("delivery-"+r.id);
+        if(notice){notice.textContent="Your answers have reached your teacher’s workspace. You can close this page.";if($("#deliveryTitle"))$("#deliveryTitle").textContent="Test submitted"}
+      } }, this.sent[rec.id] === sig ? 15000 : 0);
   },
   async media(id){
     const chunks = []; let parts = 1, mime = "";
@@ -1419,7 +1430,9 @@ const Cloud = {
   },
   // the teacher's copy of everything; changes not sent yet stay as they are here
   async pull(){
+    const identity=teacherPw;
     let j; try { j = await api("teacherData", {}, true); } catch (e) { return e.code === "password" || e.code === "password not set" ? e.code : "net"; }
+    if(!identity||teacherPw!==identity||!teacherRoute())return "net";
     const tv = {}, lt = Tests._all(); j.tests.forEach(t => { tv[t.id] = t; });
     for (const k of Sync.q.keys()) { if (k.startsWith("t:") && lt[k.slice(2)]) tv[k.slice(2)] = lt[k.slice(2)]; if (k.startsWith("dt:")) delete tv[k.slice(3)]; }
     Tests._save(tv);
@@ -1558,9 +1571,9 @@ async function startAttempt(t, first, last, preview, code=""){
   if(t.solo){S.solo=true;S.testTitle=t.title;save();intro();return}
   if (preview) S.preview = true;
   if(CLOUD_URL && !preview){
-    S.device=localStorage.getItem("emf_device");
-    try {await api("putAttempt",{attempt:S,code});}
-    catch(e){S=null;loading(e.code==="taken"?"An attempt already exists. Use the original browser or contact your teacher.":NET);setTimeout(()=>location.reload(),5000);return;}
+    S.testTitle=t.title; S.device=localStorage.getItem("emf_device");
+    const initial=S;S=null;try {await api("putAttempt",{attempt:initial,code});if(location.hash!==hash)return;S=initial;}
+    catch(e){if(location.hash!==hash)return;const b=$("#f button.pri");if(b){b.disabled=false;b.textContent="Try again";$("#err").textContent=e.code==="taken"?"An attempt already exists. Use the original browser or contact your teacher.":NET}return;}
   }
   save(); Cur.set(S.id);
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
@@ -1593,7 +1606,7 @@ function hasTeacherSession(){
   return !!saved && saved===(CLOUD_URL?"1":localTeacherSession());
 }
 function lockTeacher(){
-  if(CLOUD_URL){memDB=null;memTests=null;}
+  if(CLOUD_URL){teacherRecords=null;memTests=null;}
   teacherOk=false; teacherPw="";
   sessionValue("emf_t",null); sessionValue("emf_pw",null);
 }
@@ -1608,14 +1621,15 @@ async function teacherGate(next){
   const hash=location.hash;
   if (!CLOUD_URL && !hasTeacherSession()) teacherOk=false;
   if (teacherOk && CLOUD_URL) {
-    if (!Tests.list().length) loading("Loading the tests and students…");
+    loading("Loading the tests and students…");
     const r=await Cloud.pull();
     if (location.hash!==hash) return;
+    if(r==="net"&&!teacherRecords){portalPage(portalBack+'<p>Could not reach the teacher workspace. Please reload to retry.</p>');return}
     if (r==="ok" || r==="net") { if (r==="net") { Sync.err="Could not reach the storage. You are seeing the copy kept in this browser."; Sync.show(); } return next(); }
     lockTeacher();
   }
   if (teacherOk) return next();
-  app.innerHTML=`<main class="reading-library">${libraryHeader()}<div class="test-setup"><h1>Teacher workspace</h1>
+  app.innerHTML=`<main class="reading-library">${libraryHeader()}<div class="test-setup"><h1>Teacher workspace</h1><p><a href="guide.html" target="_blank" rel="noopener" lang="ru">Инструкция для преподавателя ↗</a></p>
     <form id="f"><div class="field"><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required maxlength="256"></div>
     <p class="err" id="err" role="alert"></p><button class="pri">Open</button></form>
     </div></main>`;
@@ -1628,7 +1642,7 @@ async function teacherGate(next){
       if (CLOUD_URL) {
         teacherPw=password;
         const result=await Cloud.pull();
-        if (!form.isConnected) return;
+        if (!form.isConnected) {if(!teacherOk)lockTeacher();return;}
         if (result!=="ok") {
           teacherPw="";
           error.textContent=result==="password"?"Wrong password.":result==="password not set"?"Set the initial password in the shared storage script first.":NET;
@@ -1703,7 +1717,23 @@ function teacherPasswordSettings(){
     } finally { button.disabled=false; }
   });
 }
+
+const attemptNumber=id=>Number(String(id).match(/_retry_(\d+)$/)?.[1]||1);
+const attemptLabel=r=>"Attempt "+attemptNumber(r.testId);
+const baseTestId=id=>String(id).replace(/_retry_\d+$/,"");
 const tHead = () => libraryHeader(true);
+async function releaseMarks(r,grade){
+  const b=$("#rel"),graded={...r,grade,status:"checked",savedAt:now()};
+  if(!b||b.disabled)return;
+  b.disabled=true;b.textContent="Saving…";
+  try{
+    if(CLOUD_URL)await api("putAttempt",{attempt:graded},true);
+    if(!b.isConnected||!teacherOk||!teacherRoute())return;
+    Store.keep(graded);student(r.id);
+  }catch{
+    b.disabled=false;b.textContent="Save failed · retry";
+  }
+}
 
 /* ---------- test management ---------- */
 function confirmDeleteTest(test, onDeleted){
@@ -2192,8 +2222,8 @@ function bindEditor(root = app){
 let resultQuery="";
 function teacher(){
   const rows=Store.list().filter(r=>!r.preview);
-  app.innerHTML = `<div class="tpage">${tHead()}<h1>Student results</h1>
-    <p class="note">Open an attempt to review Reading answers or grade Writing. Reading practice attempts are saved in this browser. ${CLOUD_URL ? "" : `<button class="ghost mini" id="reset">Clear student data</button>`}</p>
+  app.innerHTML = `<div class="tpage">${tHead()}<div class="row"><h1>Student results</h1><button id="refreshResults" class="ghost">Refresh results</button></div>
+    <p class="note">Select a row to review the attempt. Only submitted assignments can be graded. Independent practice stays on the student’s device. ${CLOUD_URL ? "" : `<button class="ghost mini" id="reset">Clear student data</button>`}</p>
     ${CLOUD_URL?"":'<label class="btnlike ghost">Import student answers<input hidden type="file" id="incoming" accept=".json"></label><p id="importNotice" role="alert" class="err"></p>'}
     <div class="field result-search"><label for="student-search">Search by student name or test</label><input id="student-search" type="text" value="${esc(resultQuery)}"></div>
     <div class="scroll"><table class="stack"><thead><tr><th>Student</th><th>Test</th><th>Started</th><th>Status</th><th>Listening</th><th>Reading</th><th>Writing / Speaking</th><th>Overall</th><th>Left the page</th></tr></thead><tbody>
@@ -2201,13 +2231,14 @@ function teacher(){
       if (r.practice) return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b></td><td>${esc(r.testTitle)}</td>
         <td>${fmtDate(r.startedAt)}</td><td>${r.status==="checked"?"Checked":"In progress"}</td><td>—</td>
         <td>${r.readingGrade?readingSummary(r.readingGrade):"—"}</td><td>—</td><td>—</td><td>—</td></tr>`;
-      const tt = Tests.get(r.testId), z = {raw:0,total:0,band:0}, l = tt ? scoreSection("listening", r.ans.listening, tt) : z, rd = tt ? scoreSection("reading", r.ans.reading, tt) : z, g = r.grade;
-      return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${tt?esc(tt.title):`<span class="note">deleted test</span>`}</td><td>${fmtDate(r.startedAt)}</td>
+      const tt = Tests.get(baseTestId(r.testId)), z = {raw:0,total:0,band:0}, l = tt ? scoreSection("listening", r.ans.listening, tt) : z, rd = tt ? scoreSection("reading", r.ans.reading, tt) : z, g = r.grade;
+      return `<tr class="click" data-id="${esc(r.id)}" tabindex="0"><td><b>${esc(r.first)} ${esc(r.last)}</b>${r.sample?` <span class="note">(sample)</span>`:""}</td><td>${tt?esc(tt.title):`<span class="note">deleted test</span>`}<br><small>${attemptLabel(r)}</small></td><td>${fmtDate(r.startedAt)}</td>
       <td>${r.status==="checked"?`<span class="pill ok">Checked</span>`:r.status==="submitted"?`<span class="pill wait">To check</span>`:`<span class="pill">In progress: ${esc(r.section)}</span>`}</td>
       <td>${tt?.refs?esc(g?.listening||(tt.refs.listening?"Pending":"—")):l.total?`${l.raw}/${l.total} · ${l.band.toFixed(1)}`:"—"}</td><td>${tt?.refs?esc(g?.reading||(tt.refs.reading?"Pending":"—")):rd.total?`${rd.raw}/${rd.total} · ${rd.band.toFixed(1)}`:"—"}</td><td>${g?.W!=null?g.W.toFixed(1):"–"}</td><td>${g?.overall!=null?`<b>${g.overall.toFixed(1)}</b>`:"–"}</td>
       <td>${r.leaves.length ? `<span class="bad">${r.leaves.length} ${r.leaves.length===1?"time":"times"}</span>` : "no"}</td></tr>`; }).join("")}
     </tbody></table></div><p id="results-count" class="note" role="status"></p></div>`;
   $("#incoming")?.addEventListener("change",e=>receiveSubmission(e.target.files[0]));
+  $("#refreshResults").onclick=()=>route();
   const tableRows=[...app.querySelectorAll("tr[data-id]")];
   function filterResults(){
     resultQuery=$("#student-search").value;
@@ -2233,7 +2264,7 @@ function student(id){
       <p>${esc(r.first)} ${esc(r.last)} is still working on this test.</p><a href="#teacher/results">All student results</a></main>`;
     return;
   }
-  const tt=r && Tests.get(r.testId); if (!tt) return teacher();if(tt.refs)return reviewBank(r,tt);
+  const tt=r && Tests.get(baseTestId(r.testId)); if (!tt) return teacher();if(tt.refs)return reviewBank(r,tt);
   setTest(tt);
   const l = scoreSection("listening", r.ans.listening), rd = scoreSection("reading", r.ans.reading), g = r.grade || {};
   if (tt.readingOnly) return readingOnlyStudent(r, rd, id);
@@ -2243,7 +2274,7 @@ function student(id){
   app.innerHTML = `<div class="tpage"><div class="thead"><button class="ghost" id="back">‹ All students</button><span class="sp"></span>
     ${r.status==="checked"?`<span class="pill ok">Result released</span>`:r.status==="submitted"?`<span class="pill wait">Waiting for your check</span>`:`<span class="pill">Still taking the test</span>`}</div>
     <h1>${esc(r.first)} ${esc(r.last)}</h1>
-    <p class="note">Started ${fmtDate(r.startedAt)} · Submitted ${fmtDate(r.submittedAt)} · Left the test page ${r.leaves.length} ${r.leaves.length===1?"time":"times"}${r.leaves.length?": "+r.leaves.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}${r.exits?.length?` · Used Exit ${r.exits.length} ${r.exits.length===1?"time":"times"}: `+r.exits.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}</p>
+    <p class="note">${esc(T.title)} · ${attemptLabel(r)} · Started ${fmtDate(r.startedAt)} · Submitted ${fmtDate(r.submittedAt)} · Left the test page ${r.leaves.length} ${r.leaves.length===1?"time":"times"}${r.leaves.length?": "+r.leaves.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}${r.exits?.length?` · Used Exit ${r.exits.length} ${r.exits.length===1?"time":"times"}: `+r.exits.map(x=>`${fmtDate(x.t)} (${esc(x.s)})`).join(", "):""}</p>
     <div class="bands"><div><small>Listening</small><b>${l.band.toFixed(1)}</b></div><div><small>Reading</small><b>${rd.band.toFixed(1)}</b></div>
       <div><small>Writing</small><b id="wb">${g.W!=null?g.W.toFixed(1):"–"}</b></div><div><small>Overall</small><b id="ob">${g.overall!=null?g.overall.toFixed(1):"–"}</b></div></div>
     <h2>Writing</h2>
@@ -2262,7 +2293,7 @@ function student(id){
     const W = roundBand((t1+2*t2)/3), overall = roundBand((l.band+rd.band+W)/3); $("#wb").textContent = W.toFixed(1); $("#ob").textContent = overall.toFixed(1); return {T1:t1,T2:t2,W,overall}; };
   $("#g1").addEventListener("change", calc); $("#g2").addEventListener("change", calc);
   $("#rel").addEventListener("click", () => { const c = calc(); if (!c) { $("#rerr").textContent = "Choose a band for both tasks first."; return; }
-    r.grade = {...c, L:l.band, R:rd.band, Lraw:l.raw, Ltotal:l.total, Rraw:rd.raw, Rtotal:rd.total, at:now()}; r.status = "checked"; Store.put(r); student(id); });
+    releaseMarks(r,{...c, L:l.band, R:rd.band, Lraw:l.raw, Ltotal:l.total, Rraw:rd.raw, Rtotal:rd.total, at:now()}); });
 }
 
 // a Reading-only test: nothing to grade by hand, the teacher looks at the answers and releases the result
@@ -2278,7 +2309,7 @@ function readingOnlyStudent(r, rd, id){
     ${Object.entries(rd.res).sort((a,b)=>a[0]-b[0]).map(([n,x])=>`<tr><td>${n}</td><td>${x.given?esc(x.given):`<span class="note">no answer</span>`}</td><td>${esc(x.key)}</td><td>${x.ok?`<span class="ok">✓</span>`:`<span class="bad">✗</span>`}</td></tr>`).join("")}</tbody></table></div></div>`;
   $("#back").addEventListener("click", () => { location.hash="teacher/results"; });
   $("#rel").addEventListener("click", () => {
-    r.grade = {readingOnly:true, R:rd.band, Rraw:rd.raw, Rtotal:rd.total, overall:rd.band, at:now()}; r.status = "checked"; Store.put(r); student(id);
+    releaseMarks(r,{readingOnly:true, R:rd.band, Rraw:rd.raw, Rtotal:rd.total, overall:rd.band, at:now()});
   });
 }
 // a library Reading test as the students get it: same runner, storage, key stripping and one attempt as a full test
@@ -2423,6 +2454,14 @@ async function dashboard(){
  $("#nextBank").onclick=()=>{v.page++;draw();$("#kinds").scrollIntoView()};
  build();draw();
 }
+function inviteButton(t){
+ const copy=$("#copyAssigned");if(!copy)return;
+ const button=document.createElement("button");button.type="button";button.className="ghost";button.textContent="Copy student message";copy.after(button);
+ button.onclick=async()=>{
+   const message=["Please open your assignment here: "+linkFor(t),"Enter your first and last name exactly as agreed. Use the same device and browser throughout.",t.code?"I will send your access code separately.":"","Please use this link, not independent practice. Wait for Test submitted after finishing. To see your score, open My results in the same browser and enter the same name."].filter(Boolean).join("\n");
+   try{await navigator.clipboard.writeText(message);button.textContent="Message copied ✓"}catch{window.prompt("Copy this message",message)}
+ };
+}
 async function copyAssignment(b,t){
  try{await navigator.clipboard.writeText(linkFor(t));b.textContent="Copied ✓"}catch{window.prompt("Student link",linkFor(t))}
 }
@@ -2435,13 +2474,14 @@ function editAssignment(x,existing){
  dialog.innerHTML=`<form id="assignForm"><h2>${existing?"Manage assignment":"Assign test"}</h2><ol>${lines}</ol>${quality(a)}
  <label class="field">Assignment title<input required maxlength="145" id="atitle" value="${esc(existing?.title||x.title)}"></label>
  <label class="field">Access code (optional)<input id="acode" maxlength="40" autocomplete="off" value="${esc(existing?.code||"")}"></label>
- <label class="field">Attempts per student<select id="acount" ${!refs?"disabled":""}>${[1,2,3].map(i=>`<option ${i===oldCount?"selected":""}>${i}</option>`).join("")}</select></label>
- ${opened?`<label class="field">Student link<input readonly value="${esc(linkFor(existing))}"></label><button class="ghost" type="button" id="copyAssigned">Copy link</button>`:""}
+ <p class="note">Every open assignment is listed for all students. Use a code to limit who can start it. Share the code separately.</p>
+ <label class="field">Attempts per student<select id="acount">${[1,2,3].map(i=>`<option ${i===oldCount?"selected":""}>${i}</option>`).join("")}</select></label>
+ ${existing?`<p class="note">The attempt limit includes previous submissions. Closing and reopening does not reset attempts.</p>`:""}${opened?`<label class="field">Student link<input readonly value="${esc(linkFor(existing))}"></label><button class="ghost" type="button" id="copyAssigned">Copy link</button>`:""}
  ${blocked?'<p class="issue">This test needs a missing illustration before it can be assigned.</p>':!a.ok?'<p class="issue">Questions without keys require manual marking.</p>':""}
  <p id="asave" role="status"></p><div class="row"><button class="pri" ${blocked?"disabled":""}>${opened?"Save changes":"Open for students"}</button>
  ${opened?'<button type="button" class="ghost" id="aclose">Close for students</button>':""}
  <button type="button" class="ghost" id="acancel">Cancel</button></div></form>`;
- dialog.showModal();$("#acancel").onclick=()=>dialog.close();if(opened)$("#copyAssigned").onclick=e=>copyAssignment(e.target,existing);
+ dialog.showModal();$("#acancel").onclick=()=>dialog.close();if(opened){$("#copyAssigned").onclick=e=>copyAssignment(e.target,existing);inviteButton(existing)}
  let busy=false;dialog.oncancel=e=>{if(busy)e.preventDefault()};
  const id=existing?.id||newId("a");
  async function publish(open){
@@ -2449,15 +2489,16 @@ function editAssignment(x,existing){
    const title=$("#atitle").value.trim(),limit=+$("#acount").value;
    if(!title){$("#asave").textContent="Enter a title.";return}
    if(open&&blocked)return;
+   if(!open&&Store.list().some(r=>!r.preview&&baseTestId(r.testId)===id&&r.status==="in-progress")&&!window.confirm("There are unfinished attempts. Closing this assignment can prevent students from resuming. Close anyway?"))return;
    busy=true;dialog.querySelectorAll("button").forEach(b=>b.disabled=true);$("#asave").textContent="Saving to the teacher workspace…";
    const test={...(existing||{refs,listening:{parts:[]},reading:{parts:[]},writing:{tasks:[]}}),id,title,limit,code:$("#acode").value.trim(),updatedAt:Date.now()};
    try{
      for(let i=Math.max(oldCount,limit);i>=1;i--){
-       const doc={...test,id:i===1?id:id+"_retry_"+i,status:open&&i<=limit?"open":"draft"};
+       const doc=i===1?{...test,status:open?"open":"draft"}:{id:id+"_retry_"+i,title,code:test.code,updatedAt:test.updatedAt,status:open&&i<=limit?"open":"draft",repeatOf:id,listening:{parts:[]},reading:{parts:[]},writing:{tasks:[]}};
        await api("putTest",{test:doc},true);memTests[doc.id]=doc;
      }
      dialog.close();await dashboard();
-     if(open){const d=$("#assignBox");d.innerHTML=`<h2>Assignment saved</h2><p>${esc(title)}</p><label class="field">Student link<input readonly value="${esc(linkFor(test))}"></label><div class="row"><button class="pri" id="copyAssigned">Copy link</button><button class="ghost" id="doneAssigned">Done</button></div>`;d.showModal();$("#copyAssigned").onclick=e=>copyAssignment(e.target,test);$("#doneAssigned").onclick=()=>d.close()}
+     if(open){const d=$("#assignBox");d.innerHTML=`<h2>Assignment saved</h2><p>${esc(title)}</p><label class="field">Student link<input readonly value="${esc(linkFor(test))}"></label><div class="row"><button class="pri" id="copyAssigned">Copy link</button><button class="ghost" id="doneAssigned">Done</button></div>`;d.showModal();$("#copyAssigned").onclick=e=>copyAssignment(e.target,test);inviteButton(test);$("#doneAssigned").onclick=()=>d.close()}
    }catch{busy=false;dialog.querySelectorAll("button").forEach(b=>b.disabled=false);$("#asave").textContent="Save not confirmed. Check the connection and retry."}
  }
  $("#assignForm").onsubmit=e=>{e.preventDefault();publish(true)};if(opened)$("#aclose").onclick=()=>publish(false);
@@ -2482,7 +2523,7 @@ async function reviewBank(r,ref){
      return `<tr><td>${n}</td><td>${esc(x.given||"—")}</td><td>${x.hasKey?esc(x.key):"Teacher review"}</td><td>${x.hasKey?(x.ok?"✓":"✗"):`<select id="${id}" aria-label="${k} ${n}"><option value="">Review</option><option value="1" ${mark===1?"selected":""}>Correct</option><option value="0" ${mark===0?"selected":""}>Incorrect</option></select>`}</td></tr>`
    }).join("")}</tbody></table></div>`
  }).join("");
- app.innerHTML=`<main class="tpage">${tHead()}<h1>${esc(r.first)} ${esc(r.last)}</h1><p>${esc(t.title)} · ${esc(r.status)} · Left the page ${r.leaves?.length||0} times</p>
+ app.innerHTML=`<main class="tpage">${tHead()}<h1>${esc(r.first)} ${esc(r.last)}</h1><p>${esc(t.title)} · ${attemptLabel(r)} · ${esc(r.status)} · Left the page ${r.leaves?.length||0} times</p>
  ${sections}${t.writing.tasks.map((q,i)=>`<h2>${esc(q.title)}</h2><article class="essay"><pre>${esc(r.ans.writing[i]||"")}</pre><button class="ghost" data-copyessay="${i}">Copy text</button></article>
  <label class="field">${t.speaking?"Speaking":q.title} band<select id="mark${i}">${options(g.tasks?.[i])}</select></label>`).join("")}
  <p id="marks" role="status"></p><button class="pri" id="sendMarks" disabled>Save and release result</button></main>`;
@@ -2509,12 +2550,12 @@ async function reviewBank(r,ref){
    $("#sendMarks").disabled=!valid||r.status==="in-progress";
    return grade;
  }
- app.querySelectorAll("select").forEach(el=>el.onchange=grade);grade();
+ app.querySelectorAll("select").forEach(el=>el.onchange=()=>{$("#sendMarks").textContent="Save and release result";grade()});grade();
  $("#sendMarks").onclick=async e=>{
-   const graded={...r,grade:grade(),savedAt:now(),status:"checked"};
-   const b=e.target;b.disabled=true;b.textContent="Saving…";
-   try{await api("putAttempt",{attempt:graded},true);Store.keep(graded);b.textContent="Result released"}
-   catch{b.disabled=false;b.textContent="Save failed · retry"}
+   const graded=structuredClone({...r,grade:grade(),savedAt:now(),status:"checked"});
+   const b=e.target,controls=[...app.querySelectorAll("select")];controls.forEach(el=>el.disabled=true);b.disabled=true;b.textContent="Saving…";
+   try{await api("putAttempt",{attempt:graded},true);if(!b.isConnected||!teacherOk||!teacherRoute())return;Store.keep(graded);b.textContent="Result released"}
+   catch{b.disabled=false;b.textContent="Save failed · retry"}finally{controls.forEach(el=>el.disabled=false)}
  };
 }
 
