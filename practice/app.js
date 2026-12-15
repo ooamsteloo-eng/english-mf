@@ -1457,8 +1457,8 @@ window.practice=(()=>{
       v.page=Math.max(0,Math.min(v.page,pages-1));
       $('#count').textContent=found.length+' '+(found.length===1?'test':'tests');
       $('.library-grid').innerHTML=found.slice(v.page*18,v.page*18+18).map(([id,,,label,title,,,])=>{
-        const s=status(id);
-        return `<article class="library-card"><p class="note">${esc(label)}</p><h2>${esc(title)}</h2><div class="row"><a class="btnlike pri" href="#practice/${skill}/${id}">${s==='New'?'Start practice':s==='Completed'?'Review':'Continue'}</a>${s==='Completed'?'<span class="save">Completed</span>':''}</div></article>`;
+        const s=status(id),meta=window.assessmentInfo,missing=meta.missing[id],ready=!missing&&(skill!=="listening"||meta.complete.includes(+id));
+        return `<article class="library-card ${ready?"isready":"isincomplete"}"><strong class="quality">${missing?"Incomplete · illustration missing":!ready?"Incomplete · no answer key":skill==="listening"?"Ready · key available":"Ready · teacher marked"}</strong><p class="note">${esc(label)}</p><h2>${esc(title)}</h2><div class="row"><a class="btnlike pri" href="#practice/${skill}/${id}">${s==='New'?'Start practice':s==='Completed'?'Review':'Continue'}</a>${s==='Completed'?'<span class="save">Completed</span>':''}</div></article>`;
       }).join('')||'<p>No matching tests. Try clearing a filter.</p>';
       $('.library-pages').classList.toggle('hidden',pages<2);
       $('#prev').disabled=!v.page;$('#next').disabled=v.page>=pages-1;
@@ -1612,5 +1612,6 @@ window.practice=(()=>{
     $('#backPart').onclick=()=>show(pos-1);$('#forward').onclick=()=>show(pos+1);
     $('#section').onchange=e=>show(Number(e.target.value));clock();show(pos);
   }
-  return {open,stop};
+  return {open,stop,fetchData,loadIllustrations,driveRecordings};
 })();
+
