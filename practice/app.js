@@ -1393,8 +1393,21 @@ window.practice=(()=>{
     generation++;clearInterval(timer);release();
     root?.querySelectorAll('.px audio').forEach(a=>a.pause());
   }
+  const byDrive=new Map(Object.entries(driveRecordings).map(([key,id])=>[id,key]));
+  function driveId(src){
+    const s=String(src||'');
+    const id=s.match(/^https:\/\/drive\.usercontent\.google\.com\/download\?id=([\w-]+)/)?.[1];
+    if(id&&byDrive.has(id))return id;
+    const key=s.match(/^(?:https:\/\/ielts-listening-audio\.engnovatemedia\.com\/|media\/)(\d+)[.-]/)?.[1];
+    return driveRecordings[key]||'';
+  }
+  function recording(src){
+    const id=driveId(src);
+    if(id)return 'https://drive.usercontent.google.com/download?id='+id+'&export=download&confirm=t';
+    return /engnovate/i.test(src)?'':src;
+  }
   async function fetchData(path){
-    const r=await fetch('practice/'+path);
+    const r=await fetch('practice/'+path+(/^listening\d+\.bin$/.test(path)?'?v=drive1':''));
     if(!r.ok)throw Error(path);
     if(path.endsWith('.json')) return r.json();
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
@@ -1539,22 +1552,32 @@ window.practice=(()=>{
         box.oninput=()=>{answers[i]=box.value;count();save(true)};count();
         if(speaking)microphone(serial,i);
       }else{
-        const [paper,sources,transcript]=part;
+        const [paper,original,transcript]=part;
+        const sources=[recording(original[0])].filter(Boolean);
         panel.innerHTML=`<h2>Part ${i+1}</h2><audio controls preload="none">${sources.map(src=>`<source src="${esc(src)}">`).join('')}</audio><p id="audioError" role="status"></p>
           <div class="paper">${paper}</div>${transcript?`<details><summary>Show transcript</summary>${transcript}</details>`:''}`;
         const player=$('.panel audio');
         const errorBox=$('#audioError');
-        const driveId=driveRecordings[sources[0]?.match(/\/(\d+)-/)?.[1]];
-        if(driveId){
+        const idDrive=driveId(sources[0]);
+        if(idDrive){
           const backup=document.createElement('a');
-          backup.href='https://drive.google.com/file/d/'+driveId+'/view';
+          backup.href='https://drive.google.com/file/d/'+idDrive+'/view';
           backup.target='_blank';
           backup.rel='noopener noreferrer';
-          backup.textContent='Play backup on Google Drive ↗';
+          backup.textContent='Open in Google Drive ↗';
           backup.addEventListener('click',()=>player.pause());
           player.after(backup);
         }
-        const fail=()=>errorBox.textContent='Audio unavailable. Try the original link below.';
+        const fail=()=>{
+          if(!idDrive){errorBox.textContent='Recording unavailable.';return}
+          if(errorBox.querySelector('iframe'))return;
+          player.hidden=true;
+          const frame=document.createElement('iframe');
+          frame.title='Google Drive audio • Part '+(i+1);
+          frame.src='https://drive.google.com/file/d/'+idDrive+'/preview';
+          frame.style='width:100%;height:180px;border:0';
+          errorBox.replaceChildren(frame);
+        };
         player.onerror=fail;
         const last=player.querySelector('source:last-child');if(last)last.onerror=fail;else fail();
         const a=answers[i]??={};
@@ -1612,6 +1635,6 @@ window.practice=(()=>{
     $('#backPart').onclick=()=>show(pos-1);$('#forward').onclick=()=>show(pos+1);
     $('#section').onchange=e=>show(Number(e.target.value));clock();show(pos);
   }
-  return {open,stop,fetchData,loadIllustrations,driveRecordings};
+  return {open,stop,fetchData,loadIllustrations,driveRecordings,driveId,recording};
 })();
 
