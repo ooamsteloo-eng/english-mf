@@ -1382,7 +1382,10 @@ window.practice=(()=>{
   const cap=s=>s[0].toUpperCase()+s.slice(1);
   const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
   const get=id=>{try{return JSON.parse(localStorage.getItem('mf.practice.'+id))||{}}catch{return {}}};
+  let backupUrl;
+  const voiceClips=new Map();
   function release(){
+    if(backupUrl){URL.revokeObjectURL(backupUrl);backupUrl=null}
     if(recorder?.state==='recording')recorder.stop();
     stream?.getTracks().forEach(t=>t.stop());
     stream=recorder=null;
@@ -1488,6 +1491,10 @@ window.practice=(()=>{
     draw();
   }
   function run([id,skill,,,title,url],parts){
+    try{
+      const recent=JSON.parse(localStorage.getItem("mf.recent")||"[]");
+      localStorage.setItem("mf.recent",JSON.stringify([{skill,id,title},...recent.filter(x=>x.skill!==skill)].slice(0,3)));
+    }catch{}
     const writing=skill==='writing', speaking=skill==='speaking';
     const key='mf.practice.'+id, state=get(id), answers=state.answers??={};
     let pos=Math.min(state.pos||0,parts.length-1), since=0, serial=0;
@@ -1504,7 +1511,7 @@ window.practice=(()=>{
       catch{$('.save').textContent='Storage unavailable — download your work'}
       $('#done').textContent=state.status==='Completed'?'Resume practice':'Mark complete';
     }
-    root.innerHTML=shell(`<p><a href="#practice/${skill}">← ${cap(skill)} library</a></p><h1>${esc(title)}</h1>
+    root.innerHTML=shell(`<p><a href="#train/${skill}">← ${cap(skill)} library</a></p><h1>${esc(title)}</h1>
       <div class="tools"><select id="section" aria-label="Go to section">${parts.map((_,i)=>`<option value="${i}">${partName(i)}</option>`).join('')}</select>
       <button id="backPart">Previous</button><button id="forward">Next</button><span class="clock" aria-label="Elapsed time"></span><button id="startClock">Start timer</button></div>
       <section class="panel"></section><div class="tools"><button class="pri" id="done"></button><button id="export">Download answers</button><span class="save" role="status"></span></div>
@@ -1512,8 +1519,11 @@ window.practice=(()=>{
     if(skill==='listening'){
       const b=document.createElement('button'),msg=document.createElement('p');
       b.textContent='Check answers';msg.className='note';msg.setAttribute('role','status');msg.textContent='Optional. Only your Listening answers are sent for checking.';
+      if(window.practice.markingNote)msg.textContent+=" "+window.practice.markingNote({listening:id});
       $('#export').after(b);$('.foot').before(msg);
+      window.practice.cooldown?.(b,0);
       b.onclick=async()=>{
+        const before=msg.textContent;
         let n=0;const given={};b.disabled=true;msg.textContent='Checking…';
         try{
           parts.forEach(([html],i)=>{
@@ -1524,8 +1534,13 @@ window.practice=(()=>{
             }
           });
           const reply=await window.practice.checkListening(id,given);
-          const result=reply.scores?.[0];msg.textContent=result?result.correct+' of '+result.marked+' checked answers correct · '+result.pending+' need review':'Checking unavailable for active assignments or missing keys.';
-        }catch{msg.textContent='Checking is unavailable. Your answers are still saved in this browser.'}finally{b.disabled=false}
+          const result=reply.scores?.[0];
+          msg.textContent=result?result.correct+' of '+result.marked+' checked answers correct · '+result.pending+' for separate review':'Checking unavailable · '+(reply.unavailable?.listening||'active assignment or missing keys');
+          window.practice.cooldown(b,30);
+        }catch(e){
+          if(e.code==="wait"){msg.textContent=before;window.practice.cooldown(b,e.retryAfter||30)}
+          else{b.disabled=false;msg.textContent=before+' · Checking unavailable. Your answers are saved here.'}
+        }
       };
     }
     $('#startClock').onclick=()=>{
@@ -1536,6 +1551,7 @@ window.practice=(()=>{
       if(since)$('#startClock').click();
       state.status=state.status==='Completed'?'In progress':'Completed';save();
     };
+    if(speaking)$('#export').textContent='Download notes only';
     $('#export').onclick=()=>{
       const lines=parts.map((part,i)=>{
         if(writing||speaking)return partName(i)+'\n'+(answers[i]||'');
@@ -1566,7 +1582,7 @@ window.practice=(()=>{
       if(writing||speaking){
         const group={part_one:1,part_two:2,part_three:3}[part[0]];
         panel.innerHTML=`<div class="${writing?'write':'oral'}"><div class="prompt">${speaking?`<p class="note">Part ${group||'–'} · Question ${i+1} of ${parts.length}</p>${part[1]}`:part}</div>
-        <div>${speaking?'<p class="note">Record and replay your response locally. Download it before changing questions or leaving this page.</p><div id="mic" class="tools"><button id="record">Record answer</button><span id="message" role="status"></span></div><div id="replay"></div>':''}
+        <div>${speaking?'<p class="note">Record and replay your response locally. Recordings stay in this tab until reload. Download audio separately to keep it.</p><div id="mic" class="tools"><button id="record">Record answer</button><span id="message" role="status"></span></div><div id="replay"></div>':''}
         <label for="essay">${writing?'Your answer':'Practice notes'}</label><textarea id="essay" spellcheck="false"></textarea><p id="words" class="note"></p></div></div>`;
         const box=$('#essay');box.value=answers[i]||'';
         const count=()=>$('#words').textContent=(box.value.match(/\S+/g)||[]).length+' words'+(writing?' · Target '+(i?250:150)+'+':'');
@@ -1599,8 +1615,24 @@ window.practice=(()=>{
           frame.style='width:100%;height:180px;border:0';
           errorBox.replaceChildren(frame);
         };
-        player.onerror=fail;
-        const last=player.querySelector('source:last-child');if(last)last.onerror=fail;else fail();
+        let retrying=false;
+        async function recover(){
+          if(retrying||!player.isConnected)return;
+          retrying=true;
+          if(!idDrive||!window.practice.getRecording)return fail();
+          errorBox.textContent="Preparing recording…";
+          try{
+            const data=await window.practice.getRecording(idDrive);
+            if(!player.isConnected)return;
+            backupUrl=URL.createObjectURL(data);
+            player.onerror=fail;player.src=backupUrl;
+            errorBox.textContent="Recording ready. Press Play.";
+            player.onplaying=()=>{errorBox.textContent=""};
+            player.play().catch(e=>{if(e.name!=="NotAllowedError")fail()});
+          }catch{if(player.isConnected)fail()}
+        }
+        player.onerror=recover;
+        const last=player.querySelector('source:last-child');if(last)last.onerror=recover;else fail();
         const a=answers[i]??={};
         for(const el of all('.paper input,.paper select')){
           const name=el.name, multi=el.type==='checkbox', single=el.type==='radio';
@@ -1632,6 +1664,18 @@ window.practice=(()=>{
     }
     function microphone(token,i){
       const btn=$('#record'), msg=$('#message'), replay=$('#replay'),gen=generation;
+      const key=id+":"+i;
+      function displayClip(blob){
+        if(playback)URL.revokeObjectURL(playback);
+        playback=URL.createObjectURL(blob);
+        replay.innerHTML=`<audio controls src="${playback}"></audio><a download="Speaking-${id}-${i+1}.${blob.type.includes('mp4')?'m4a':'webm'}" href="${playback}">Download recording</a> <button type="button">Delete recording</button>`;
+        replay.querySelector('button').onclick=()=>{
+          if(!confirm('Delete the recording for this question?'))return;
+          voiceClips.delete(key);URL.revokeObjectURL(playback);playback=null;replay.replaceChildren();msg.textContent='Recording removed';btn.textContent='Record answer';
+        };
+        btn.disabled=false;btn.textContent='Record again';msg.textContent='Available in this tab';
+      }
+      if(voiceClips.has(key))displayClip(voiceClips.get(key));
       if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){btn.disabled=true;msg.textContent='Recording is unavailable in this browser.';return}
       btn.onclick=async()=>{
         if(recorder?.state==='recording'){btn.disabled=true;recorder.stop();return}
@@ -1644,10 +1688,11 @@ window.practice=(()=>{
           rec.ondataavailable=e=>chunks.push(e.data);
           rec.onstop=()=>{
             input.getTracks().forEach(t=>t.stop());
+            const clip=new Blob(chunks,{type:rec.mimeType});
+            if(clip.size)voiceClips.set(key,clip);
             if(gen!==generation||token!==serial)return;
-            playback=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));
-            replay.innerHTML=`<audio controls src="${playback}"></audio><a download="Speaking-${id}-${i+1}.${rec.mimeType.includes('mp4')?'m4a':'webm'}" href="${playback}">Download recording</a>`;
-            btn.disabled=false;btn.textContent='Record again';msg.textContent='Recording stopped';
+            if(voiceClips.has(key))displayClip(voiceClips.get(key));
+            else{btn.disabled=false;btn.textContent="Record answer";msg.textContent="No audio captured. Try again."}
           };
           rec.start();btn.disabled=false;btn.textContent='Stop recording';msg.textContent='Recording…';
         }catch{if(gen===generation&&token===serial){release();btn.disabled=false;msg.textContent='Microphone unavailable. Check browser permissions.'}}
