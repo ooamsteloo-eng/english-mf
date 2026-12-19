@@ -501,7 +501,7 @@ let tracks = [], cum = [0], trackI = 0, trackLoad = 0;
 
 let localTracks=new Map();
 function selectDriveFiles(b){
-  const ids=originalTracks.map(src=>window.practice.driveId(src));
+  const ids=originalTracks.map((src,i)=>window.practice.driveId(src)||window.practice.driveId(T.listening.alt?.[i]));
   if(!ids.length||!ids.every(Boolean)||$("#driveFiles"))return;
   const box=document.createElement("div");box.id="driveFiles";
   box.style="margin:12px 0;line-height:1.6;overflow-wrap:anywhere";
@@ -1179,7 +1179,8 @@ function resultHtml(r){
   if (r.status !== "checked") return head + '<p><span class="pill wait">Awaiting teacher review</span></p>'+submissionInfo(r);
   const g = r.grade;
   const feedback=g?.feedback?'<h4>Teacher feedback</h4><p style="white-space:pre-wrap;overflow-wrap:anywhere">'+esc(g.feedback)+'</p>':"";
-  if(g?.summary)return head+feedback+`<div class="bands">${g.summary.map(([k,v])=>`<div><small>${esc(k==="Overall"?"3-skill average":k)}</small><b>${esc(v)}</b></div>`).join("")}</div>`;
+  const changes=Array.isArray(g?.changes)&&g.changes.length?"<p>Teacher adjustments · "+g.changes.map(c=>esc(c.section)+" "+esc(c.question)+" ("+esc(c.original)+" → "+esc(c.final)+")").join(", ")+"</p>":"";
+  if(g?.summary)return head+feedback+changes+`<div class="bands">${g.summary.map(([k,v])=>`<div><small>${esc(k==="Overall"?"3-skill average":k)}</small><b>${esc(v)}</b></div>`).join("")}</div>`;
   if (g.readingOnly) return head + `<div class="bands"><div><small>Reading</small><b>${g.R.toFixed(1)}</b></div></div>
     <p class="note">Reading: ${g.Rraw} of ${g.Rtotal} correct.</p>`;
   return head + feedback + `<div class="bands">${[["Listening",g.L],["Reading",g.R],["Writing",g.W],["3-skill average",g.overall]].map(([k,v])=>`<div><small>${k}</small><b>${v.toFixed(1)}</b></div>`).join("")}</div>
@@ -1238,6 +1239,7 @@ function leaveNow(){
   if (location.hash) location.hash = ""; else home();
 }
 function exitExam(){
+  if(S?.preflight&&S.confirming)return;
   if(S?.preflight){trackLoad++;S=null;location.hash="assignments";return}
   if (!S) return home();
   if(S.solo){
@@ -1593,7 +1595,7 @@ async function api(action, data = {}, asTeacher = false){
 }
 const NET = "Could not reach the test storage. Please check the internet connection and try again.";
 const Sync = {
-  q: new Map(), busy: false, timer: null, err: "", el: null,
+  q: new Map(), activeKey:null, busy: false, timer: null, err: "", el: null,
   add(key, fn, delay = 0){ const old = this.q.get(key), due = now() + delay; this.q.set(key, {fn, due: old ? Math.min(old.due, due) : due}); this.kick(); },
   has(key){ return this.q.has(key); },
   drop(key){ this.q.delete(key); this.kick(); },
@@ -1608,14 +1610,14 @@ const Sync = {
     if (this.busy) return;
     const first = [...this.q.entries()].sort((a, b) => a[1].due - b[1].due)[0];
     if (!first || first[1].due > now()) return this.kick();
-    const [key, x] = first; this.busy = true; this.q.delete(key); this.show();
+    const [key, x] = first; this.activeKey=key;this.busy = true; this.q.delete(key); this.show();
     try { await x.fn(); this.err = ""; }
     catch (e) {
       if (!this.q.has(key)) this.q.set(key, {fn: x.fn, due: now() + 10000});
       this.err = e.code === "password" ? "The storage did not accept the teacher's password. Please open the teacher's room again." :
         teacherOk ? `Not saved to the storage yet (${e.message}). Trying again…` : "No connection: your answers are kept on this computer and will be sent when the connection is back.";
     }
-    this.busy = false; this.kick();
+    this.activeKey=null;this.busy = false; this.kick();
   },
   show(){
     if (!this.el) { this.el = document.createElement("div"); this.el.id = "sync"; this.el.setAttribute("role", "status"); document.body.append(this.el); }
@@ -1641,7 +1643,7 @@ const Cloud = {
     Sync.drop("dt:"+id);
     Sync.add("t:"+id,async()=>{
       if(!teacherOk||!teacherPw)throw Object.assign(Error("Sign in again"),{code:"password"});
-      const current=()=>Tests.get(id)?.updatedAt===snapshot.updatedAt&&!Sync.has("t:"+id);
+      const current=()=>!Sync.has("t:"+id)&&!Sync.has("dt:"+id)&&(!Tests.get(id)||Tests.get(id).updatedAt===snapshot.updatedAt);
       try{await api("putTest",{test:snapshot},true)}
       catch(e){
         if(current())editorMessage(id,pendingDrafts.has(key)?"Not saved · keep this tab open":"Waiting for server · retrying");
@@ -1693,7 +1695,7 @@ const Cloud = {
     let j; try { j = await api("teacherData", {}, true); } catch (e) { return e.code === "password" || e.code === "password not set" ? e.code : "net"; }
     if(!identity||teacherPw!==identity||!teacherRoute())return "net";
     if(j.session)acceptSession(j.session);storageVersion=Number(j.version)||2;const tv = {}, lt = Tests._all(); j.tests.forEach(t => { tv[t.id] = t; });
-    for (const k of Sync.q.keys()) { if (k.startsWith("t:") && lt[k.slice(2)]) tv[k.slice(2)] = lt[k.slice(2)]; if (k.startsWith("dt:")) delete tv[k.slice(3)]; }
+    for (const k of [...Sync.q.keys(),Sync.activeKey].filter(Boolean)) { if (k.startsWith("t:") && lt[k.slice(2)]) tv[k.slice(2)] = lt[k.slice(2)]; if (k.startsWith("dt:")) delete tv[k.slice(3)]; }
     if(draftSecret){
       try{
         for(const key of Object.keys(localStorage).filter(k=>k.startsWith("mf.editor."))){
@@ -1851,7 +1853,7 @@ async function startAttempt(t, first, last, preview, code=""){
         e.stopImmediatePropagation();
         if(!audioDur||S!==waiting)return;
         button.disabled=true;button.textContent="Confirming…";
-        const attempt={...waiting};delete attempt.preflight;
+        const attempt={...waiting};delete attempt.preflight;waiting.confirming=true;$("#exitb").disabled=true;
         try{
           await api("putAttempt",{attempt,code});
           if(S!==waiting)return;
@@ -1859,6 +1861,7 @@ async function startAttempt(t, first, last, preview, code=""){
           history.replaceState(null,"",location.pathname+location.search);intro();
         }catch(err){
           if(S!==waiting)return;
+          waiting.confirming=false;$("#exitb").disabled=false;
           $("#audioNotice").textContent=err.code==="taken"?"An attempt already exists. Return to your original browser.":err.code==="closed"?"Assignment closed. Contact your teacher.":"Could not confirm. Retry here or check My results.";
           button.disabled=false;button.textContent="Retry confirmation";
         }
@@ -2405,7 +2408,7 @@ function renderEditor(){
   app.innerHTML = `<div class="ed"><div class="edtop"><a href="#teacher">‹ Manage tests</a>
       <input type="text" data-path="title" value="${esc(E.title)}" aria-label="Test name">
       <input type="text" data-path="code" value="${esc(E.code || "")}" placeholder="Access code (optional)" aria-label="Access code for students, optional" style="max-width:15em">
-      <span class="note" id="saved" role="status">${CLOUD_URL?(Sync.has("t:"+E.id)||Sync.busy?"Checking save status…":"Saved to server"):"Saved locally"}</span>
+      <span class="note" id="saved" role="status">${CLOUD_URL?(Sync.has("t:"+E.id)||Sync.activeKey==="t:"+E.id?"Checking save status…":"Saved to server"):"Saved locally"}</span>
       <button class="ghost mini" id="try">Try it</button>
       <button class="${open?"ghost":"pri"} mini" id="openbtn">${open?"Close for students":"Open for students"}</button>
       <button class="ghost mini delete-test" id="delete-test">Delete test</button></div>
@@ -2919,7 +2922,7 @@ async function reviewBank(r,ref){
  let t;
  try{t=await hydrate(ref,true)}catch{loading("The library is unavailable. Reload to retry.");return}
  if(location.hash!==hash)return;
- const g=r.grade||{},scores={},manual={},checks=[];
+ const g=r.grade||{},scores={},checks=[];
  const options=v=>'<option value="">—</option>'+Array.from({length:19},(_,i)=>9-i/2).map(n=>`<option value="${n}" ${n===v?"selected":""}>${n.toFixed(1)}</option>`).join("");
  const sections=SECS.map(k=>{
    if(!t.refs[k])return "";
@@ -2927,7 +2930,12 @@ async function reviewBank(r,ref){
    return `<h2>${labels[k]} <span id="points${k}"></span></h2><div class="scroll"><table><thead><tr><th>No.</th><th>Student answer</th><th>Answer key</th><th>Mark</th></tr></thead><tbody>${Object.entries(z.res).map(([n,x])=>{
      const id=k+n,mark=g.manual?.[id];
      if(!x.hasKey)checks.push(id);
-     return `<tr><td>${n}</td><td>${esc(x.given||"—")}</td><td>${x.hasKey?esc(x.key):"Teacher review"}</td><td>${x.hasKey?(x.ok?"✓":"✗"):`<select id="${id}" aria-label="${k} ${n}"><option value="">Review</option><option value="1" ${mark===1?"selected":""}>Correct</option><option value="0" ${mark===0?"selected":""}>Incorrect</option></select>`}</td></tr>`
+     const auto=x.hasKey?(x.ok?"✓ Correct":"✗ Incorrect"):"Review";
+     return `<tr><td>${n}</td><td>${esc(x.given||"—")}</td><td>${x.hasKey?esc(x.key):"Teacher review"}</td>
+       <td><select id="${id}" aria-label="${k} ${n}" ${r.status==="in-progress"?"disabled":""}>
+       <option value="">${x.hasKey?"Auto · ":""}${auto}</option>
+       <option value="1" ${mark===1?"selected":""}>Correct</option>
+       <option value="0" ${mark===0?"selected":""}>Incorrect</option></select></td></tr>`
    }).join("")}</tbody></table></div>`
  }).join("");
  app.innerHTML=`<main class="tpage">${tHead()}<h1>${esc(r.first)} ${esc(r.last)}</h1><p>${esc(r.testTitle||t.title)} · ${attemptLabel(r)} · <span id="gradeState">${esc(r.status)}</span> · Left the page ${r.leaves?.length||0} times</p>
@@ -2936,12 +2944,22 @@ async function reviewBank(r,ref){
  ${r.status==="in-progress"?"":feedbackBox(g)}<p id="marks" role="status"></p><button class="pri" id="sendMarks" disabled>Save and release result</button></main>`;
  app.querySelectorAll("[data-copyessay]").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(r.ans.writing[b.dataset.copyessay]||"");b.textContent="Copied"}catch{b.textContent="Select the text above to copy"}});
  function grade(){
-   const grade={summary:[],manual,at:now(),feedback:$("#feedback")?.value.trim()||""},bands=[];
+   const grade={summary:[],manual:{},changes:[],at:now(),feedback:$("#feedback")?.value.trim()||""},bands=[];
    let valid=true;
-   for(const id of checks){const v=$("#"+id).value;if(!v)valid=false;manual[id]=+v}
+
    for(const [k,z] of Object.entries(scores)){
      const pending=checks.filter(id=>id.startsWith(k)&&!$("#"+id).value).length;
-     const raw=z.raw+checks.filter(id=>id.startsWith(k)&&manual[id]).length;
+     let raw=0;
+     if(pending)valid=false;
+     for(const [n,x] of Object.entries(z.res)){
+       const id=k+n,field=$("#"+id),v=field.value;
+       const final=v===""?Number(!!x.ok):Number(v);
+       if(v!=="")grade.manual[id]=final;
+       const changed=x.hasKey&&final!==Number(!!x.ok);
+       if(changed)grade.changes.push({section:k,question:n,original:Number(!!x.ok),final});
+       field.style.borderColor=changed?"#b46600":"";
+       raw+=final;
+     }
      const band=z.total===40?(t.bands?.[k]||DEFAULT_BANDS[k]).find(([min])=>raw>=min)[1]:null;
      const label=raw+"/"+z.total+(band==null?"":" · "+band.toFixed(1));
      $("#points"+k).textContent=pending?pending+" to review":label;
@@ -2953,7 +2971,8 @@ async function reviewBank(r,ref){
      grade.summary.push([t.speaking?"Speaking":"Writing",grade.W.toFixed(1)]);
    }
    if(bands.length===3){grade.overall=roundBand(bands.reduce((a,b)=>a+b,0)/3);grade.summary.push(["3-skill average",grade.overall.toFixed(1)])}
-   $("#marks").textContent=r.status==="in-progress"?"The test is still in progress.":valid?grade.summary.map(a=>a.join(" ")).join("  /  "):"Complete all manual marks before releasing a result.";
+   if(grade.changes.length&&!grade.feedback)valid=false;
+   $("#marks").textContent=r.status==="in-progress"?"The test is still in progress.":valid?grade.summary.map(a=>a.join(" ")).join("  /  "):grade.changes.length&&!grade.feedback?"Explain the changed marks in Feedback for the student.":"Complete all manual marks before releasing a result.";
    $("#sendMarks").disabled=!valid||r.status==="in-progress";
    return grade;
  }
@@ -2961,7 +2980,7 @@ async function reviewBank(r,ref){
  bindGradeDraft(r,grade);
  if(r.status==="checked")$("#sendMarks").textContent="Update released result";
  $("#sendMarks").onclick=async e=>{
-   const graded=structuredClone({...r,grade:grade(),savedAt:now(),status:"checked"});
+   const result=grade();if($("#sendMarks").disabled)return;const graded=structuredClone({...r,grade:result,savedAt:now(),status:"checked"});
    const b=e.target,controls=[...app.querySelectorAll("select,#feedback")];controls.forEach(el=>el.disabled=true);b.disabled=true;b.textContent="Saving…";
    try{await api("putAttempt",{attempt:graded},true);if(!b.isConnected||!teacherOk||!teacherRoute())return;Store.keep(graded);r.grade=graded.grade;r.status="checked";forgetDraft("mf.grade."+r.id);sessionValue("mf.marking."+r.id,null);
      $("#gradeState").textContent="Checked · "+fmtDate(graded.grade.at);
