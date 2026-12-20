@@ -8,6 +8,19 @@ window.practice=(()=>{
   const get=id=>{try{return JSON.parse(localStorage.getItem('mf.practice.'+id))||{}}catch{return {}}};
   let backupUrl;
   const voiceClips=new Map();
+  function clipStorage(key,action="get",blob){
+    return new Promise((resolve,reject)=>{
+      const req=indexedDB.open("mf-voice",1);
+      req.onupgradeneeded=()=>req.result.createObjectStore("clips");
+      req.onerror=req.onblocked=()=>reject(Error("Audio storage unavailable"));
+      req.onsuccess=()=>{
+        const db=req.result,tx=db.transaction("clips",action==="get"?"readonly":"readwrite"),store=tx.objectStore("clips");
+        const op=action==="put"?store.put(blob,key):store[action](key);
+        tx.oncomplete=()=>{db.close();resolve(op.result)};
+        tx.onabort=()=>{db.close();reject(tx.error)};
+      };
+    });
+  }
   function release(){
     if(backupUrl){URL.revokeObjectURL(backupUrl);backupUrl=null}
     if(recorder?.state==='recording')recorder.stop();
@@ -94,7 +107,7 @@ window.practice=(()=>{
     <div class="library-pages"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>`);
     const status=id=>get(id).status||'New';
     function draw(){
-      const found=rows.filter(([id,,n,label,title])=>(!v.series||v.series===n)&&(!v.type||n.includes(v.type))&&(!v.progress||status(id)===v.progress)&&v.q.toLowerCase().trim().split(/\s+/).every(t=>(title+' '+label).toLowerCase().includes(t)));
+      const found=rows.filter(([id,,n,label,title])=>(!v.series||v.series===n)&&(!v.type||n.includes(v.type))&&(!v.progress||status(id)===v.progress)&&window.practice.matchesItem({title,label},v));
       const pages=Math.ceil(found.length/18);
       v.page=Math.max(0,Math.min(v.page,pages-1));
       $('#count').textContent=found.length+' '+(found.length===1?'test':'tests');
@@ -130,7 +143,7 @@ window.practice=(()=>{
     function save(edit=false){
       if(edit||!state.status)state.status='In progress';
       if(since){state.elapsed=(state.elapsed||0)+Date.now()-since;since=Date.now()}
-      state.pos=pos;
+      Object.assign(state,{pos,id,skill,title,updated:Date.now()});if(edit)delete state.checkSummary;
       try{localStorage.setItem(key,JSON.stringify(state));$('.save').textContent=state.status==='Completed'?'Completed · Saved here':'Saved in this browser'}
       catch{$('.save').textContent='Storage unavailable — download your work'}
       $('#done').textContent=state.status==='Completed'?'Resume practice':'Mark complete';
@@ -160,7 +173,7 @@ window.practice=(()=>{
           const reply=await window.practice.checkListening(id,given);
           const result=reply.scores?.[0];
           msg.textContent=result?result.correct+' of '+result.marked+' checked answers correct · '+result.pending+' for separate review':'Checking unavailable · '+(reply.unavailable?.listening||'active assignment or missing keys');
-          window.practice.cooldown(b,30);
+          if(result){state.checkSummary=msg.textContent;save()}window.practice.cooldown(b,30);
         }catch(e){
           if(e.code==="wait"){msg.textContent=before;window.practice.cooldown(b,e.retryAfter||30)}
           else{b.disabled=false;msg.textContent=before+' · Checking unavailable. Your answers are saved here.'}
@@ -171,7 +184,27 @@ window.practice=(()=>{
       save();since=since?0:Date.now();$('#startClock').textContent=since?'Pause':'Start timer';clock();
     };
     timer=setInterval(()=>{if(since){clock();save()}},1000);
-    $('#done').onclick=()=>{
+    const eventButton=$('#done');eventButton.onclick=async()=>{
+      if(state.status!=='Completed'){
+        if(recorder?.state==='recording'){alert("Stop recording first.");return}
+        let total=0,filled=0;
+        for(const [i,part] of parts.entries()){
+          if(writing||speaking){
+            total++;
+            if(String(answers[i]||"").trim()||(speaking&&(voiceClips.has(id+":"+i)||await clipStorage(id+":"+i).catch(()=>null))))filled++;
+          }else{
+            const tpl=document.createElement("template");tpl.innerHTML=part[0];const seen=new Set();
+            for(const el of tpl.content.querySelectorAll("input,select")){
+              if(!el.name||seen.has(el.name))continue;seen.add(el.name);
+              const limit=Number(el.dataset.choices||el.dataset.limit)||1,a=answers[i]?.[el.name];total+=limit;
+              filled+=Array.isArray(a)?Math.min(a.length,limit):Number(!!String(a||"").trim());
+            }
+          }
+        }
+        if(!eventButton.isConnected)return;
+        if(!filled){alert(speaking?"Add notes or record an answer first.":"Enter an answer first.");return}
+        if(filled<total&&!confirm((total-filled)+" unanswered. Mark complete anyway?"))return;
+      }
       if(since)$('#startClock').click();
       state.status=state.status==='Completed'?'In progress':'Completed';save();
     };
@@ -206,7 +239,7 @@ window.practice=(()=>{
       if(writing||speaking){
         const group={part_one:1,part_two:2,part_three:3}[part[0]];
         panel.innerHTML=`<div class="${writing?'write':'oral'}"><div class="prompt">${speaking?`<p class="note">Part ${group||'–'} · Question ${i+1} of ${parts.length}</p>${part[1]}`:part}</div>
-        <div>${speaking?'<p class="note">Record and replay your response locally. Recordings stay in this tab until reload. Download audio separately to keep it.</p><div id="mic" class="tools"><button id="record">Record answer</button><span id="message" role="status"></span></div><div id="replay"></div>':''}
+        <div>${speaking?'<p class="note">Record and replay your response locally. Choose Save on device to keep a recording after reload. Anyone using this browser profile can replay saved recordings.</p><div id="mic" class="tools"><button id="record">Record answer</button><span id="message" role="status"></span></div><div id="replay"></div>':''}
         <label for="essay">${writing?'Your answer':'Practice notes'}</label><textarea id="essay" spellcheck="false"></textarea><p id="words" class="note"></p></div></div>`;
         const box=$('#essay');box.value=answers[i]||'';
         const count=()=>$('#words').textContent=(box.value.match(/\S+/g)||[]).length+' words'+(writing?' · Target '+(i?250:150)+'+':'');
@@ -289,17 +322,32 @@ window.practice=(()=>{
     function microphone(token,i){
       const btn=$('#record'), msg=$('#message'), replay=$('#replay'),gen=generation;
       const key=id+":"+i;
-      function displayClip(blob){
+      function displayClip(blob,stored=false){
         if(playback)URL.revokeObjectURL(playback);
         playback=URL.createObjectURL(blob);
         replay.innerHTML=`<audio controls src="${playback}"></audio><a download="Speaking-${id}-${i+1}.${blob.type.includes('mp4')?'m4a':'webm'}" href="${playback}">Download recording</a> <button type="button">Delete recording</button>`;
-        replay.querySelector('button').onclick=()=>{
+        replay.querySelector('button').onclick=async()=>{
           if(!confirm('Delete the recording for this question?'))return;
-          voiceClips.delete(key);URL.revokeObjectURL(playback);playback=null;replay.replaceChildren();msg.textContent='Recording removed';btn.textContent='Record answer';
+          if(stored){try{await clipStorage(key,"delete")}catch{msg.textContent="Could not delete saved recording. Retry.";return}}
+          voiceClips.delete(key);if(gen!==generation||token!==serial)return;URL.revokeObjectURL(playback);playback=null;replay.replaceChildren();msg.textContent='Recording removed';btn.textContent='Record answer';
         };
-        btn.disabled=false;btn.textContent='Record again';msg.textContent='Available in this tab';
+        btn.disabled=false;btn.textContent='Record again';msg.textContent=stored?'Saved on this device':'Available in this tab';
+        if(!stored){
+          const keep=document.createElement("button");keep.textContent="Save on device";replay.append(keep);
+          keep.onclick=async()=>{
+            keep.disabled=true;btn.disabled=true;replay.querySelector("button").disabled=true;
+            try{await clipStorage(key,"put",blob);if(gen===generation&&token===serial)displayClip(blob,true)}
+            catch{keep.disabled=false;btn.disabled=false;replay.querySelector("button").disabled=false;msg.textContent="Could not save. Download the recording."}
+          };
+        }else{btn.disabled=true;btn.textContent="Delete before re-recording"}
       }
-      if(voiceClips.has(key))displayClip(voiceClips.get(key));
+      btn.disabled=true;
+      clipStorage(key).catch(()=>null).then(blob=>{
+        if(gen!==generation||token!==serial)return;
+        if(blob){voiceClips.set(key,blob);displayClip(blob,true);btn.textContent="Delete before re-recording"}
+        else if(voiceClips.has(key))displayClip(voiceClips.get(key));
+        else btn.disabled=!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder;
+      });
       if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){btn.disabled=true;msg.textContent='Recording is unavailable in this browser.';return}
       btn.onclick=async()=>{
         if(recorder?.state==='recording'){btn.disabled=true;recorder.stop();return}
