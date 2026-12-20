@@ -36,7 +36,7 @@ window.practice=(()=>{
     return /engnovate/i.test(src)?'':src;
   }
   async function fetchData(path){
-    const r=await fetch('practice/'+path+'?v=cam1');
+    const r=await fetch('practice/'+path+'?v=camcharts2');
     if(!r.ok)throw Error(path);
     if(path.endsWith('.json')) return r.json();
     return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json();
@@ -266,7 +266,7 @@ window.practice=(()=>{
           el.oninput=()=>{
             if(multi){
               const values=all('.paper input:checked').filter(e=>e.name===name).map(e=>e.value);
-              if(values.length>Number(el.dataset.limit)){el.checked=false;return}
+              if(values.length>Number(el.dataset.choices||el.dataset.limit)){el.checked=false;return}
               a[name]=values;
             }else a[name]=el.value;
             save(true);
